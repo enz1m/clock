@@ -1,0 +1,1 @@
+Run `cargo test --locked` from the repository root. Tests alongside the source exercise private state transitions and native widget behavior. Tests use controlled time samples for countdown and civil time boundaries.

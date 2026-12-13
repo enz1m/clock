@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Clock
+GenericName=World Clock
+Comment=Compare city times, record laps and set a countdown
+Exec=enz-clock
+Icon=org.enzimos.Clock
+Terminal=false
+StartupNotify=true
+StartupWMClass=org.enzimos.Clock
+Categories=Utility;Clock;
+Keywords=world;city;timezone;time zone;stopwatch;lap;timer;countdown;
+X-GNOME-UsesNotifications=true

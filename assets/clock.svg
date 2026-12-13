@@ -1,0 +1,23 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+ <title>Clock · Meridian</title>
+ <defs>
+  <filter id="shade" x="-22%" y="-22%" width="144%" height="148%" color-interpolation-filters="sRGB">
+   <feGaussianBlur in="SourceAlpha" stdDeviation="2"/>
+   <feOffset dy="2"/>
+   <feComponentTransfer><feFuncA type="linear" slope=".28"/></feComponentTransfer>
+   <feMerge><feMergeNode/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+ </defs>
+ <g filter="url(#shade)">
+  <circle cx="64" cy="64" r="46" fill="#2F3440"/>
+ </g>
+ <circle cx="64" cy="64" r="39" fill="#FCFDFF"/>
+ <g fill="none" stroke-linecap="round">
+  <path stroke="#737E90" stroke-width="4" d="M64 31v4m33 29h-4M64 97v-4M31 64h4"/>
+  <path stroke="#252B37" stroke-width="8" d="M64 64 45 51"/>
+  <path stroke="#196BEE" stroke-width="7" d="M64 64 85 43"/>
+  <path stroke="#FA6835" stroke-width="3.5" d="M66 58 54 93"/>
+ </g>
+ <circle cx="64" cy="64" r="5.8" fill="#FA6835"/>
+ <circle cx="64" cy="64" r="2" fill="#FFFFFF"/>
+</svg>

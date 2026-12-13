@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<component type="desktop-application">
+  <id>org.enzimos.Clock</id>
+  <metadata_license>MIT</metadata_license>
+  <project_license>MIT</project_license>
+  <name>Clock</name>
+  <summary>Compare city times and run a countdown</summary>
+  <description><p>Follow local time around the world, time laps with the stopwatch and run a countdown alongside both.</p><p>Cities, preferences and timer state stay on this computer. The desktop can display an active timer and send a notification when it ends.</p></description>
+  <developer id="io.github.enz1m"><name>enzUI contributors</name></developer>
+  <launchable type="desktop-id">org.enzimos.Clock.desktop</launchable>
+  <url type="homepage">https://github.com/enz1m/clock</url>
+  <url type="bugtracker">https://github.com/enz1m/clock/issues</url>
+  <screenshots>
+    <screenshot type="default"><caption>World clocks in light mode</caption><image>https://raw.githubusercontent.com/enz1m/clock/v0.5.0/docs/screenshots/light.png</image></screenshot>
+    <screenshot><caption>World clocks in dark mode</caption><image>https://raw.githubusercontent.com/enz1m/clock/v0.5.0/docs/screenshots/dark.png</image></screenshot>
+    <screenshot><caption>World clocks with a green accent</caption><image>https://raw.githubusercontent.com/enz1m/clock/v0.5.0/docs/screenshots/green.png</image></screenshot>
+    <screenshot><caption>World clocks with a purple accent</caption><image>https://raw.githubusercontent.com/enz1m/clock/v0.5.0/docs/screenshots/purple.png</image></screenshot>
+  </screenshots>
+  <content_rating type="oars-1.1"/>
+  <releases>
+    <release version="0.5.0" date="2026-12-13"><description><p>Follow local time around the world, time laps with the stopwatch and run a countdown alongside both.</p></description></release>
+  </releases>
+</component>

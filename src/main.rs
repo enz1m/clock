@@ -1,0 +1,102 @@
+#![forbid(unsafe_code)]
+mod activity;
+mod app;
+mod dial;
+mod integration;
+mod model;
+mod storage;
+#[cfg(test)]
+mod tests;
+mod view;
+mod wake;
+mod zones;
+
+const APP_ID: &str = "org.enzimos.Clock";
+
+fn main() -> iced::Result {
+    use enzui_widgets::{
+        app_shell::{DesktopApplicationIdentity, ShellLayout},
+        single_instance::{InstanceStart, SingleInstance},
+    };
+    let mut dark = None;
+    let mut reduced = false;
+    let mut local = true;
+    for arg in std::env::args().skip(1) {
+        match arg.as_str() {
+            "--standalone" => local = false,
+            "--light" => dark = Some(false),
+            "--dark" => dark = Some(true),
+            "--reduce-motion" => reduced = true,
+            "--check-local" => {
+                integration::diagnose();
+                return Ok(());
+            }
+            "--check" => {
+                let now = model::Sample::now();
+                let here = now.utc.to_zoned(jiff::tz::TimeZone::system());
+                println!(
+                    "Clock {} · {} world zones · {} {} · monotonic clock available",
+                    env!("CARGO_PKG_VERSION"),
+                    zones::catalog().len(),
+                    zones::clock(&here, false),
+                    zones::offset(&here)
+                );
+                return Ok(());
+            }
+            "--version" => {
+                println!("enz-clock {}", env!("CARGO_PKG_VERSION"));
+                return Ok(());
+            }
+            "--help" | "-h" => {
+                println!(
+                    "Usage: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]"
+                );
+                return Ok(());
+            }
+            _ => {
+                eprintln!("Unknown option. Use enz-clock --help.");
+                std::process::exit(2)
+            }
+        }
+    }
+    let owner = match SingleInstance::start(APP_ID) {
+        InstanceStart::Forwarded => return Ok(()),
+        InstanceStart::Owner(o, _) => std::sync::Mutex::new(Some(o)),
+    };
+    // Avoid winit's event-loop panic on a genuinely headless invocation.
+    let has_env = |k: &str| std::env::var_os(k).is_some_and(|s| !s.is_empty());
+    if !(has_env("WAYLAND_DISPLAY")
+        || has_env("WAYLAND_SOCKET")
+        || (cfg!(feature = "x11") && has_env("DISPLAY")))
+    {
+        eprintln!(
+            "Clock needs a graphical session. Run enz-clock --check for a headless self-check."
+        );
+        std::process::exit(1);
+    }
+    let id = DesktopApplicationIdentity::new(APP_ID).expect("valid Clock identity");
+    let window = id.apply_to_window_settings(iced::window::Settings {
+        size: app::DEFAULT_SIZE,
+        min_size: Some(app::MIN_SIZE),
+        exit_on_close_request: false,
+        ..id.window_settings(ShellLayout::TitlebarContent)
+    });
+    enzui_widgets::app_setup::run(
+        iced::application(
+            move || {
+                let instance = owner
+                    .lock()
+                    .unwrap_or_else(std::sync::PoisonError::into_inner)
+                    .take()
+                    .unwrap_or_else(SingleInstance::standalone);
+                app::Clock::new(instance, dark, reduced, local)
+            },
+            app::Clock::update,
+            view::root,
+        )
+        .title("Clock")
+        .theme(app::Clock::theme)
+        .subscription(app::Clock::subscription)
+        .window(window),
+    )
+}
