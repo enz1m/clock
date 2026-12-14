@@ -12,7 +12,7 @@ With the [enzimOS remote](https://flatpak.enzim.dev/) configured, run `flatpak i
 
 Cities, preferences and timer state stay on this computer. The desktop can display an active timer and send a notification when it ends.
 
-Closing the window during a countdown minimizes it. Pause or reset the timer before quitting. Elapsed time includes sleep. A sleeping computer stays asleep and delivers any overdue alert on resume. A stopped process cannot send alerts. Clock has no scheduled alarms.
+Closing the window during a countdown minimizes it. Pause or reset the timer before quitting. Elapsed time includes sleep. A sleeping computer stays asleep and delivers any overdue alert on resume. A stopped process cannot send alerts. Running timers account for elapsed time when you reopen Clock. Clock has no scheduled alarms.
 
 ## Build and run
 

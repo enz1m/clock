@@ -740,6 +740,7 @@ fn native_scroll_keys_wheel_and_hit_band_preserve_other_actions() {
         send(&mut c, Msg::Edit, 0);
         let mut ui = iced_test::Simulator::with_size(Default::default(), c.window, view::root(&c));
         ui.draw(&c.theme());
+        let done = ui.find(Id::new("done")).unwrap().bounds();
         let start = probe(&mut ui, "cities");
         assert!(start.is_overflowing_y());
         let r = ui.find(Id::new("remove-0")).unwrap().bounds();
@@ -751,6 +752,8 @@ fn native_scroll_keys_wheel_and_hit_band_preserve_other_actions() {
         ui.point_at(start.bounds.center());
         ui.tap_key(Named::PageDown);
         ui.draw(&c.theme());
+        assert_eq!(ui.find(Id::new("done")).unwrap().bounds(), done);
+        assert!(done.y > start.bounds.y + start.bounds.height);
         let down = probe(&mut ui, "cities");
         assert!(down.translation.y > start.translation.y);
         ui.tap_key(Named::Home);
@@ -762,6 +765,8 @@ fn native_scroll_keys_wheel_and_hit_band_preserve_other_actions() {
         assert_eq!(ui.into_messages().count(), 0);
         click(&mut c, "remove-0", 1);
         assert!(!c.zones.contains(&"America/New_York".to_owned()));
+        click(&mut c, "done", 2);
+        assert_eq!(c.sheet, Sheet::Main);
         send(&mut c, Msg::Search, 2);
         send(&mut c, Msg::Query("america".into()), 3);
         let mut ui = iced_test::Simulator::with_size(Default::default(), c.window, view::root(&c));
@@ -786,7 +791,6 @@ fn compact_scroll_regions_have_room_for_content() {
             ("places", Msg::Search),
             ("laps", Msg::Tab(1)),
             ("timer-body", Msg::Tab(2)),
-            ("shortcuts", Msg::Help),
         ] {
             send(&mut a, msg, 0);
             if id == "laps" {
@@ -947,4 +951,101 @@ fn closing_during_countdown_preserves_the_deadline() {
     assert!(!send(&mut c, Msg::Tick, 999));
     assert!(send(&mut c, Msg::Tick, 1000));
     assert!(!send(&mut c, Msg::Tick, 1001));
+}
+
+#[test]
+fn shortcuts_keep_done_visible_while_the_compact_list_scrolls() {
+    use iced::{
+        advanced::widget::{Operation, operation::Outcome},
+        keyboard::{Key, key::Named},
+    };
+    for dark in [false, true] {
+        let _scope = enzui_core::widget_runtime::WidgetRuntimeScope::new();
+        let mut c = fixture(dark);
+        c.window = app::MIN_SIZE;
+        send(&mut c, Msg::Key(Key::Character("/".into()), true), 0);
+        assert_eq!(c.sheet, Sheet::Help);
+        let mut ui = iced_test::Simulator::with_size(Default::default(), c.window, view::root(&c));
+        let theme = c.theme();
+        ui.draw(&theme);
+        let target = Id::new(view::HELP_DONE);
+        let card = ui.find(Id::new("shortcuts-card")).unwrap().bounds();
+        let b = ui.find(target.clone()).unwrap().bounds();
+        assert!(
+            (card.x + card.width - b.x - b.width - 12.).abs() < 1.,
+            "{b:?} vs {card:?}"
+        );
+        assert!(
+            (card.y + card.height - b.y - b.height - 12.).abs() < 1.,
+            "{b:?} vs {card:?}"
+        );
+        assert!(b.y + b.height <= c.window.height - 8.);
+        let mut op: Box<dyn Operation> =
+            enzui_core::focus::focus_and_reveal_id::<()>(target.clone());
+        loop {
+            ui.operate(&mut *op);
+            match op.finish() {
+                Outcome::Chain(next) => op = next,
+                _ => break,
+            }
+        }
+        let path = tempfile::tempdir().unwrap();
+        let frame = path.path().join("focused-top");
+        assert!(ui.snapshot(&theme).unwrap().matches_image(&frame).unwrap());
+        ui.tap_key(Named::End);
+        assert!(!ui.snapshot(&theme).unwrap().matches_image(&frame).unwrap());
+        assert_eq!(ui.find(target).unwrap().bounds(), b);
+        ui.tap_key(Named::Home);
+        assert!(ui.snapshot(&theme).unwrap().matches_image(&frame).unwrap());
+        ui.tap_key(Named::Enter);
+        let messages: Vec<_> = ui.into_messages().collect();
+        assert_eq!(
+            messages.iter().filter(|m| matches!(m, Msg::Back)).count(),
+            1
+        );
+        for m in messages {
+            send(&mut c, m, 1);
+        }
+        assert_eq!(c.sheet, Sheet::Main);
+        send(&mut c, Msg::Help, 2);
+        send(&mut c, Msg::Key(Key::Named(Named::Escape), false), 3);
+        assert_eq!(c.sheet, Sheet::Main);
+    }
+}
+
+#[test]
+fn city_picker_field_and_rows_share_equal_insets() {
+    for size in [app::MIN_SIZE, app::DEFAULT_SIZE, Size::new(920., 530.)] {
+        for dark in [false, true] {
+            let mut c = fixture(dark);
+            c.window = size;
+            click(&mut c, "add-city", 0);
+            send(&mut c, Msg::Query("Kath".into()), 1);
+            let mut ui = iced_test::Simulator::with_size(Default::default(), size, view::root(&c));
+            ui.draw(&c.theme());
+            let region = probe(&mut ui, "places").bounds;
+            let frame = ui.find(Id::new("search-frame")).unwrap().bounds();
+            let pick = ui.find(Id::new("pick-Asia/Kathmandu")).unwrap().bounds();
+            let left = pick.x - region.x;
+            let right = region.x + region.width - pick.x - pick.width;
+            assert!(
+                left > 0. && right > 0. && (left - right).abs() < 0.2,
+                "{region:?}, {pick:?}"
+            );
+            assert_eq!((pick.x, pick.width), (frame.x, frame.width));
+            ui.click(Id::new("pick-Asia/Kathmandu")).unwrap();
+            for m in ui.into_messages() {
+                send(&mut c, m, 2);
+            }
+            assert_eq!(c.sheet, Sheet::Main);
+            assert_eq!(c.zones[0], "Asia/Kathmandu");
+            c = fixture(dark);
+            c.window = size;
+            send(&mut c, Msg::Search, 0);
+            send(&mut c, Msg::Query("No Such Place".into()), 0);
+            let mut ui = iced_test::Simulator::with_size(Default::default(), size, view::root(&c));
+            ui.draw(&c.theme());
+            assert_eq!(ui.find(Id::new("search-frame")).unwrap().bounds(), frame);
+        }
+    }
 }
