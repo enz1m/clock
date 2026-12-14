@@ -2,6 +2,7 @@
 use crate::{
     app::{Clock, Msg, Sheet},
     dial::Dial,
+    i18n::{self, tr},
     model::*,
     zones,
 };
@@ -81,14 +82,14 @@ fn panel<'a>(content: impl Into<El<'a>>) -> El<'a> {
 }
 fn field<'a>(a: &Clock) -> El<'a> {
     let entries = [
-        ("world", "World", "globe"),
-        ("stopwatch", "Stopwatch", "timer"),
-        ("timer", "Timer", "hourglass"),
+        ("world", tr("World"), "globe"),
+        ("stopwatch", tr("Stopwatch"), "timer"),
+        ("timer", tr("Timer"), "hourglass"),
     ];
     let pages = entries
         .iter()
         .map(|(id, label, icon)| {
-            let p = SwitcherPage::new(*id, *label);
+            let p = SwitcherPage::new(*id, label.clone());
             if a.window.width >= 386. {
                 p.with_icon(*icon)
             } else {
@@ -100,7 +101,7 @@ fn field<'a>(a: &Clock) -> El<'a> {
         .tab_id_prefix("clock-sections")
         .size(TextFieldSize::Sm)
         .stretch(true)
-        .aria_label("Clock view");
+        .aria_label(tr("Clock view"));
     container(container(sw).width(Length::Fill.max(552.)))
         .padding([0, 9])
         .center_x(Fill)
@@ -120,9 +121,9 @@ pub fn root(a: &Clock) -> El<'_> {
                     "clock.format",
                     "clock",
                     if a.twelve {
-                        "Use 24-hour time"
+                        tr("Use 24-hour time")
                     } else {
-                        "Use 12-hour time"
+                        tr("Use 12-hour time")
                     },
                     Msg::Twelve,
                 ),
@@ -130,16 +131,21 @@ pub fn root(a: &Clock) -> El<'_> {
                     "clock.motion",
                     "timer-reset",
                     if a.reduced {
-                        "Follow system motion"
+                        tr("Follow system motion")
                     } else {
-                        "Reduce motion"
+                        tr("Reduce motion")
                     },
                     Msg::Reduce,
                 ),
-                ActionItem::icon("clock.help", "keyboard", "Keyboard shortcuts", Msg::Help),
+                ActionItem::icon(
+                    "clock.help",
+                    "keyboard",
+                    tr("Keyboard shortcuts"),
+                    Msg::Help,
+                ),
             ];
             enz_title_bar()
-                .title("Clock")
+                .title(tr("Clock"))
                 .actions(items, Msg::Menu)
                 .action_inline_limit(0)
                 .overflow_open(a.menu)
@@ -157,11 +163,11 @@ pub fn root(a: &Clock) -> El<'_> {
 fn body(a: &Clock) -> El<'_> {
     let mut rows = column![].spacing(8).width(Fill).height(Fill);
     if a.store_warning {
-        rows = rows.push(sub("Session only · saved settings unavailable"))
+        rows = rows.push(sub(tr("Session only · saved settings unavailable")))
     }
     if a.timer.phase == Phase::Done && (a.tab != 2 || a.sheet != Sheet::Main) {
         rows = rows.push(
-            enz_button("Time’s up · View timer", Msg::Tab(2))
+            enz_button(tr("Time’s up · View timer"), Msg::Tab(2))
                 .kind(Kind::Accent)
                 .size(ButtonSize::Lg)
                 .fill_width(true)
@@ -192,10 +198,10 @@ fn hero(a: &Clock, wide: bool) -> El<'_> {
     let cap = a
         .local
         .iana_name()
-        .map(|id| format!("Local · {}", zones::city(id)))
-        .unwrap_or_else(|| "Local time".into());
+        .map(|id| format!("{} · {}", tr("Local"), zones::city(id)))
+        .unwrap_or_else(|| tr("Local time"));
     let compact = a.window.height < 500. || a.window.width < 365.;
-    let date = format!("{}  ·  {}", t.strftime("%a, %d %b"), zones::offset(&t));
+    let date = format!("{}  ·  {}", i18n::short_date(t.date()), zones::offset(&t));
     let size = if wide {
         (a.window.height * 0.36).clamp(126., 268.)
     } else if compact {
@@ -278,7 +284,7 @@ fn scrollbar() -> enzui_theme::ScrollbarTokens {
 fn done_footer<'a>(content: impl Into<El<'a>>) -> El<'a> {
     column![
         container(content).width(Fill).height(Fill),
-        container(link("Done", "done", Msg::Back))
+        container(link(tr("Done"), "done", Msg::Back))
             .align_x(iced::alignment::Horizontal::Right)
             .width(Fill)
     ]
@@ -288,22 +294,29 @@ fn done_footer<'a>(content: impl Into<El<'a>>) -> El<'a> {
 }
 fn cities(a: &Clock, edit: bool) -> El<'_> {
     let mut header = row![
-        title(if edit { "Edit cities" } else { "Cities" }, 16.),
+        title(
+            if edit {
+                tr("Edit cities")
+            } else {
+                tr("Cities")
+            },
+            16.
+        ),
         Space::new().width(Fill)
     ]
     .align_y(Alignment::Center)
     .spacing(4);
     if !edit {
         if !a.zones.is_empty() {
-            header = header.push(link("Edit", "edit", Msg::Edit))
+            header = header.push(link(tr("Edit"), "edit", Msg::Edit))
         }
         header = header.push(
-            enz_button("Add", Msg::Search)
+            enz_button(tr("Add"), Msg::Search)
                 .kind(Kind::Primary)
                 .icon("plus")
                 .id(Id::new("add-city"))
                 .size(ButtonSize::Lg)
-                .aria_label("Add a city")
+                .aria_label(tr("Add a city"))
                 .into_element(),
         )
     }
@@ -312,8 +325,8 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
             header,
             container(
                 column![
-                    title("Your world clocks", 18.),
-                    sub("Add a city to compare local times.")
+                    title(tr("Your world clocks"), 18.),
+                    sub(tr("Add a city to compare local times."))
                 ]
                 .spacing(6)
                 .align_x(Alignment::Center)
@@ -342,7 +355,7 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
             id.replace('_', " ")
         } else {
             when.as_ref().map_or_else(
-                || "Time zone unavailable".to_string(),
+                || tr("Time zone unavailable"),
                 |t| format!("{}  ·  {}", zones::relation(&here, t), zones::offset(t)),
             )
         };
@@ -360,19 +373,25 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
                 row![
                     button(
                         "arrow-up",
-                        "Move up",
+                        &tr("Move up"),
                         Msg::Shift(id.clone(), -1),
                         "up",
                         n > 0
                     ),
                     button(
                         "arrow-down",
-                        "Move down",
+                        &tr("Move down"),
                         Msg::Shift(id.clone(), 1),
                         "down",
                         n + 1 < a.zones.len()
                     ),
-                    button("trash-2", "Remove", Msg::Remove(id.clone()), "remove", true)
+                    button(
+                        "trash-2",
+                        &tr("Remove"),
+                        Msg::Remove(id.clone()),
+                        "remove",
+                        true
+                    )
                 ]
                 .spacing(5),
             );
@@ -424,7 +443,7 @@ fn picker(a: &Clock) -> El<'_> {
         a.zones.len() < MAX_ZONES && !a.zones.contains(&p.id) && local != Some(p.id.as_str())
     });
     // The trailing slot preserves a 30 px target and a city-specific accessible name.
-    let add = enz_button("Add", Msg::CommitCity)
+    let add = enz_button(tr("Add"), Msg::CommitCity)
         .id(Id::new("add-match"))
         .size(ButtonSize::Lg)
         .kind(if ready.is_some() {
@@ -432,12 +451,12 @@ fn picker(a: &Clock) -> El<'_> {
         } else {
             Kind::Ghost
         })
-        .aria_label(ready.map_or_else(|| "Add matching city".into(), |p| format!("Add {}", p.city)))
+        .aria_label(ready.map_or_else(|| tr("Add matching city"), |p| i18n::add_city(&p.city)))
         .enabled(ready.is_some())
         .into_element();
-    let input = enz_text_field_owned("", "City or time zone", a.query.clone(), Msg::Query)
+    let input = enz_text_field_owned("", tr("City or time zone"), a.query.clone(), Msg::Query)
         .id(Id::new("query"))
-        .aria_label("Search by city or IANA time zone")
+        .aria_label(tr("Search by city or IANA time zone"))
         .size(TextFieldSize::Lg)
         .padding_x(5.)
         .leading(
@@ -460,17 +479,17 @@ fn picker(a: &Clock) -> El<'_> {
         .width(Fill);
     let mut top = column![
         row![
-            title("Add a city", 17.),
+            title(tr("Add a city"), 17.),
             Space::new().width(Fill),
-            link("Cancel", "done", Msg::Back)
+            link(tr("Cancel"), "done", Msg::Back)
         ]
         .align_y(Alignment::Center),
         search
     ]
     .spacing(10);
     if a.zones.len() >= MAX_ZONES {
-        top = top.push(sub("Remove a city first. You can keep up to 32."))
-    } else if let Some(e) = a.warn {
+        top = top.push(sub(tr("Remove a city first. You can keep up to 32.")))
+    } else if let Some(e) = &a.warn {
         top = top.push(sub(e))
     }
     let gutter = scrollbar().hit_width;
@@ -480,7 +499,7 @@ fn picker(a: &Clock) -> El<'_> {
         .height(Fill);
     if list.is_empty() {
         return picker
-            .push(container(sub("No matching time zones")).center(Fill))
+            .push(container(sub(tr("No matching time zones"))).center(Fill))
             .into();
     }
     let mut rows = column![].spacing(2);
@@ -489,11 +508,11 @@ fn picker(a: &Clock) -> El<'_> {
         let saved = a.zones.contains(&place.id);
         let can_add = !current && !saved && a.zones.len() < MAX_ZONES;
         let status = if current {
-            "Local"
+            tr("Local")
         } else if saved {
-            "Added"
+            tr("Added")
         } else {
-            "Add"
+            tr("Add")
         };
         let cue = if can_add && ready.is_some_and(|p| p.id == place.id) {
             sub(zones::at(a.now.utc, &place.id).map_or_else(String::new, |t| zones::offset(&t)))
@@ -503,7 +522,11 @@ fn picker(a: &Clock) -> El<'_> {
                 .tint_theme_tone(IconTone::Muted)
                 .into_element()
         } else {
-            sub(if !saved && !current { "Full" } else { status })
+            sub(if !saved && !current {
+                tr("Full")
+            } else {
+                status.clone()
+            })
         };
         // Filtered rows must not inherit a different city's focus or press.
         let content = row![
@@ -518,7 +541,7 @@ fn picker(a: &Clock) -> El<'_> {
         rows = rows.push(
             enz_list_row_surface(content, Msg::Add(place.id.clone()))
                 .id(Id::from(format!("pick-{}", place.id)))
-                .label(format!("{status} {}, {}", place.city, place.id))
+                .label(format!("{} {}, {}", status, place.city, place.id))
                 .enabled(can_add)
                 .outer_gutter(0.)
                 .content_padding(4.)
@@ -575,9 +598,9 @@ fn watch(a: &Clock) -> El<'_> {
     let flow = a.watch.counter.running();
     let laps = &a.watch.laps;
     let subtitle = if laps.len() == MAX_LAPS {
-        "Lap limit".to_owned()
+        tr("Lap limit")
     } else {
-        format!("Lap {:02}", laps.len() + 1)
+        i18n::next_lap(laps.len() + 1)
     };
     let read = if a.reduce() {
         elapsed / 1000 * 1000
@@ -590,34 +613,28 @@ fn watch(a: &Clock) -> El<'_> {
     } else {
         ((a.window.height - 115.) * 0.50).clamp(132., (a.window.width.min(300.) - 20.).max(132.))
     };
-    let dial = ring(
-        a,
-        size,
-        fraction,
-        fmt(elapsed, true),
-        if flow {
-            "Running"
-        } else if elapsed > 0 {
-            "Paused"
-        } else {
-            "Stopwatch"
-        },
-        subtitle,
-    );
+    let state = if flow {
+        tr("Running")
+    } else if elapsed > 0 {
+        tr("Paused")
+    } else {
+        tr("Stopwatch")
+    };
+    let dial = ring(a, size, fraction, fmt(elapsed, true), &state, subtitle);
     let primary = bar(
         if flow {
-            "Pause"
+            tr("Pause")
         } else if elapsed == 0 {
-            "Start"
+            tr("Start")
         } else {
-            "Resume"
+            tr("Resume")
         },
         "primary",
         Msg::WatchToggle,
         true,
     );
     let side = enz_button(
-        if flow { "Lap" } else { "Reset" },
+        if flow { tr("Lap") } else { tr("Reset") },
         if flow { Msg::Lap } else { Msg::WatchReset },
     )
     .id(Id::new("watch-side"))
@@ -636,9 +653,9 @@ fn watch(a: &Clock) -> El<'_> {
         .width(Fill);
     let lap_area: El<'_> = if laps.is_empty() {
         container(sub(if flow {
-            "Press Lap to mark a split."
+            tr("Press Lap to mark a split.")
         } else {
-            "Lap times appear here."
+            tr("Lap times appear here.")
         }))
         .center(Fill)
         .into()
@@ -673,9 +690,9 @@ fn lap_table(watch: &Watch) -> El<'static> {
         let split = watch.split(i);
         let best = laps.len() > 1 && Some(split) == best;
         let number = if best {
-            format!("{:02}  ★", i + 1)
+            i18n::best_lap(i + 1)
         } else {
-            format!("{:02}", i + 1)
+            i18n::lap_number(i + 1)
         };
         let time = text(fmt(split, true)).size(15).style(move |t| text::Style {
             color: Some(if best {
@@ -695,9 +712,9 @@ fn lap_table(watch: &Watch) -> El<'static> {
             .push(rule::horizontal(1))
     }
     let cap = row![
-        container(sub("Lap")).width(58.),
-        container(sub("Split")).align_right(Fill),
-        container(sub("Total")).align_right(Fill)
+        container(sub(tr("Lap"))).width(58.),
+        container(sub(tr("Split"))).align_right(Fill),
+        container(sub(tr("Total"))).align_right(Fill)
     ]
     .padding(iced::Padding::from([3., 4.]).right(4. + scrollbar().content_gutter));
     column![
@@ -736,18 +753,18 @@ fn timer(a: &Clock) -> El<'_> {
         ends.map(|z| {
             let when = zones::clock(&z, a.twelve);
             if a.now.utc.to_zoned(a.local.clone()).date() == z.date() {
-                format!("Ends {when}")
+                i18n::ends(&when)
             } else {
                 format!("{} · {when}", z.strftime("%a"))
             }
         })
         .unwrap_or_default()
     } else if done {
-        "Finished".into()
+        tr("Finished")
     } else if ready {
-        "Duration".into()
+        tr("Duration")
     } else {
-        "Remaining".into()
+        tr("Remaining")
     };
     let available = a.window.height - if a.store_warning { 22. } else { 0. };
     let size = if wide {
@@ -759,25 +776,28 @@ fn timer(a: &Clock) -> El<'_> {
         (a.window.height - 225.).clamp(150., (width - 42.).clamp(150., 340.))
     };
     let state = match a.timer.phase {
-        Phase::Ready => "Timer",
-        Phase::Running => "Close to minimize",
-        Phase::Paused => "Paused",
-        Phase::Done => "Time’s up",
+        Phase::Ready => tr("Timer"),
+        Phase::Running => tr("Close to minimize"),
+        Phase::Paused => tr("Paused"),
+        Phase::Done => tr("Time’s up"),
     };
-    let dial = ring(a, size, fraction, fmt(shown, false), state, info);
+    let dial = ring(a, size, fraction, fmt(shown, false), &state, info);
     let mut controls = column![]
         .spacing(if a.window.height < 470. { 8 } else { 13 })
         .align_x(Alignment::Center)
         .width(Length::Fill.max(408.));
     if ready {
         let mut parts = row![].spacing(8);
-        for (n, label) in ["Hours", "Minutes", "Seconds"].into_iter().enumerate() {
+        for (n, label) in [tr("Hours"), tr("Minutes"), tr("Seconds")]
+            .into_iter()
+            .enumerate()
+        {
             let cell =
                 enz_text_field_owned("", "00", a.draft[n].clone(), move |s| Msg::Field(n, s))
                     .text_size(19.)
                     .size(TextFieldSize::Lg)
                     .select_all_on_focus(true)
-                    .aria_label(label)
+                    .aria_label(&label)
                     .id(Id::from(format!("field-{n}")))
                     .on_submit(Msg::TimerToggle)
                     .into_element();
@@ -787,7 +807,7 @@ fn timer(a: &Clock) -> El<'_> {
         let mut presets = row![].spacing(6);
         for min in [1, 5, 10, 15, 25] {
             presets = presets.push(
-                enz_button(format!("{min}m"), Msg::Preset(min * 60000))
+                enz_button(i18n::minutes(min), Msg::Preset(min * 60000))
                     .size_tokens(enzui_widgets::button::ButtonSizeTokens {
                         padding_x: 4.,
                         ..ButtonSize::Lg.tokens()
@@ -800,37 +820,37 @@ fn timer(a: &Clock) -> El<'_> {
                     .selected(shown == min * 60000)
                     .min_width(28.)
                     .fill_width(true)
-                    .aria_label(format!("Set {min} minutes"))
+                    .aria_label(i18n::set_minutes(min))
                     .id(Id::from(format!("preset-{min}")))
                     .into_element(),
             );
         }
         controls = controls.push(presets);
-        if let Some(s) = a.warn {
+        if let Some(s) = &a.warn {
             controls = controls.push(text(s).size(13).style(|t| text::Style {
                 color: Some(palette(t).tone_error_fg),
             }))
         }
-        controls = controls.push(bar("Start", "primary", Msg::TimerToggle, true));
+        controls = controls.push(bar(tr("Start"), "primary", Msg::TimerToggle, true));
     } else {
         if !done && a.timer.duration <= MAX_MS - 60_000 {
-            controls = controls.push(link("+1 minute", "add-minute", Msg::Minute))
+            controls = controls.push(link(tr("+1 minute"), "add-minute", Msg::Minute))
         }
         controls = controls.push(
             row![
                 bar(
-                    if done { "Done" } else { "Reset" },
+                    if done { tr("Done") } else { tr("Reset") },
                     "timer-reset",
                     Msg::Reset,
                     false
                 ),
                 bar(
                     if done {
-                        "Repeat"
+                        tr("Repeat")
                     } else if active {
-                        "Pause"
+                        tr("Pause")
                     } else {
-                        "Resume"
+                        tr("Resume")
                     },
                     "primary",
                     Msg::TimerToggle,
@@ -869,23 +889,23 @@ fn timer(a: &Clock) -> El<'_> {
 pub(crate) const HELP_DONE: &str = "enzui-shortcuts-dialog-close";
 fn help<'a>() -> El<'a> {
     let entries = [
-        ("Navigation", "Ctrl+1", "World"),
-        ("Navigation", "Ctrl+2", "Stopwatch"),
-        ("Navigation", "Ctrl+3", "Timer"),
-        ("Navigation", "Ctrl+N or Ctrl+F", "Add a city"),
-        ("Stopwatch & timer", "Space", "Start or pause"),
-        ("Stopwatch & timer", "L", "Mark a stopwatch lap"),
-        ("Stopwatch & timer", "R", "Reset when stopped"),
-        ("Window", "Ctrl+/", "Keyboard shortcuts"),
-        ("Window", "Esc", "Go back"),
-        ("Window", "Ctrl+Q", "Close / minimize"),
+        (tr("Navigation"), "Ctrl+1", tr("World")),
+        (tr("Navigation"), "Ctrl+2", tr("Stopwatch")),
+        (tr("Navigation"), "Ctrl+3", tr("Timer")),
+        (tr("Navigation"), "Ctrl+N or Ctrl+F", tr("Add a city")),
+        (tr("Stopwatch & timer"), "Space", tr("Start or pause")),
+        (tr("Stopwatch & timer"), "L", tr("Mark a stopwatch lap")),
+        (tr("Stopwatch & timer"), "R", tr("Reset when stopped")),
+        (tr("Window"), "Ctrl+/", tr("Keyboard shortcuts")),
+        (tr("Window"), "Esc", tr("Go back")),
+        (tr("Window"), "Ctrl+Q", tr("Close / minimize")),
     ]
     .into_iter()
     .map(|(section, key, label)| ShortcutEntry::new(section, key, label))
     .collect();
     let dialog = enz_shortcuts_dialog(true, entries)
-        .title("Keyboard shortcuts")
-        .close_label("Done")
+        .title(tr("Keyboard shortcuts"))
+        .close_label(tr("Done"))
         .content_padding(12.)
         .content_spacing(10.)
         .into_surface(Some(Box::new(|| Msg::Back)));

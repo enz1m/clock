@@ -158,16 +158,7 @@ pub fn commit_target<'a>(query: &str, hits: &[&'a Place]) -> Option<&'a Place> {
     exact.next().is_none().then_some(first)
 }
 pub fn clock(z: &Zoned, twelve: bool) -> String {
-    if twelve {
-        format!(
-            "{}:{:02} {}",
-            (z.hour() + 11) % 12 + 1,
-            z.minute(),
-            if z.hour() < 12 { "AM" } else { "PM" }
-        )
-    } else {
-        format!("{:02}:{:02}", z.hour(), z.minute())
-    }
+    crate::i18n::clock_time(z.hour(), z.minute(), twelve)
 }
 pub fn offset(z: &Zoned) -> String {
     let n = z.offset().seconds() / 60;
@@ -184,13 +175,13 @@ pub fn offset(z: &Zoned) -> String {
 pub fn relation(here: &Zoned, there: &Zoned) -> String {
     let date = here.date();
     if date == there.date() {
-        "Today".into()
+        crate::i18n::relation("Today")
     } else if date.tomorrow().ok() == Some(there.date()) {
-        "Tomorrow".into()
+        crate::i18n::relation("Tomorrow")
     } else if date.yesterday().ok() == Some(there.date()) {
-        "Yesterday".into()
+        crate::i18n::relation("Yesterday")
     } else {
-        there.strftime("%a %d %b").to_string()
+        crate::i18n::weekday_day(there.date())
     }
 }
 fn bundle() -> &'static tz::TimeZoneDatabase {

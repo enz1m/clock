@@ -44,9 +44,7 @@ fn provision() -> Option<CenterProvision> {
 pub(crate) fn diagnose() {
     let center = provision().is_some();
     let activity = activity::endpoint().is_some();
-    println!(
-        "Clock: local prerequisites only (metadata; no handshake). center={center} activity={activity}"
-    );
+    println!("{}", crate::i18n::diagnose(center, activity));
 }
 
 #[derive(Deserialize)]
@@ -303,14 +301,14 @@ impl Clock {
                 if !(1..=MAX_MS / 1000).contains(&seconds) {
                     Err(CenterFailure::new(
                         "invalid_arguments",
-                        "Expected 1 to 359999 whole seconds.",
+                        crate::i18n::tr("Expected 1 to 359999 whole seconds."),
                     ))
                 } else if self.timer.phase != Phase::Ready
                     || self.draft != fields(self.timer.duration)
                 {
                     Err(CenterFailure::new(
                         "busy",
-                        "Finish or reset the current timer in Clock first.",
+                        crate::i18n::tr("Finish or reset the current timer in Clock first."),
                     ))
                 } else if let Ok(id) = Uuid::new_v4() {
                     let ticket = Ticket {
@@ -333,7 +331,7 @@ impl Clock {
                 } else {
                     Err(CenterFailure::new(
                         "unavailable",
-                        "Timer identity unavailable.",
+                        crate::i18n::tr("Timer identity unavailable."),
                     ))
                 }
             }
@@ -357,7 +355,7 @@ impl Clock {
                 }
                 _ => Err(CenterFailure::new(
                     "not_found",
-                    "No matching timer for this caller.",
+                    crate::i18n::tr("No matching timer for this caller."),
                 )),
             },
         };

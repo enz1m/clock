@@ -64,10 +64,13 @@ fn registry_matches_center_app_and_scoped_authority() {
         assert_eq!(f.max_result_bytes, 512);
         match f.id.as_str() {
             "start_timer" => {
+                assert_eq!(f.title, "Start a timer");
+                assert!(f.description.starts_with("Start a countdown in Clock"));
                 assert_eq!(f.risk, FunctionRisk::Mutating);
                 assert_eq!(f.allowed_consent, vec![ConsentScope::Once]);
             }
             "timer_status" => {
+                assert_eq!(f.title, "Check a timer");
                 assert_eq!(f.risk, FunctionRisk::SensitiveRead);
                 assert!(f.supports_cancellation);
             }

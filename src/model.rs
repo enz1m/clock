@@ -136,24 +136,25 @@ impl Timer {
     }
 }
 /// The editor has three fields; a temporarily blank field is zero.
-pub fn duration(draft: &[String; 3]) -> Result<u64, &'static str> {
+pub fn duration(draft: &[String; 3]) -> Result<u64, String> {
     let mut v = 0;
     for (i, s) in draft.iter().enumerate() {
         if !s.as_bytes().iter().all(u8::is_ascii_digit) || s.len() > 2 {
-            return Err("Use up to two digits per field.");
+            return Err(crate::i18n::tr("Use up to two digits per field."));
         }
         let value = if s.is_empty() {
             0
         } else {
-            s.parse::<u64>().map_err(|_| "Enter a number.")?
+            s.parse::<u64>()
+                .map_err(|_| crate::i18n::tr("Enter a number."))?
         };
         if i > 0 && value > 59 {
-            return Err("Minutes and seconds must be 0–59.");
+            return Err(crate::i18n::tr("Minutes and seconds must be 0–59."));
         }
         v = v * 60 + value;
     }
     if v == 0 {
-        return Err("Set at least one second.");
+        return Err(crate::i18n::tr("Set at least one second."));
     }
     Ok(v * 1000)
 }

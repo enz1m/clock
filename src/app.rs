@@ -71,7 +71,7 @@ pub struct Clock {
     pub timer: Timer,
     pub watch: Watch,
     pub draft: [String; 3],
-    pub warn: Option<&'static str>,
+    pub warn: Option<String>,
     pub store_warning: bool,
     pub flash: Option<u64>,
     pub(crate) local_services: crate::integration::Local,
@@ -85,28 +85,43 @@ fn focus(id: &'static str) -> Task<Msg> {
     ))
 }
 fn notify() -> Task<Msg> {
+    let localizer = crate::i18n::from_environment();
     let _ = std::thread::Builder::new()
         .name("clock-notification".into())
-        .spawn(|| {
-            if std::path::Path::new("/.flatpak-info").exists() {
-                let _ = std::process::Command::new("/usr/bin/gdbus").args([
-                    "call","--session","--dest","org.freedesktop.portal.Desktop",
-                    "--object-path","/org/freedesktop/portal/desktop",
-                    "--method","org.freedesktop.portal.Notification.AddNotification",
-                    "countdown", "{'title': <'Timer finished'>, 'body': <'Time’s up.'>, 'priority': <'urgent'>}"
-                ]).output();
-                return;
-            }
-            let _ = std::process::Command::new("/usr/bin/notify-send")
-                .args([
-                    "--app-name=Clock",
-                    "--urgency=critical",
-                    "--icon=org.enzimos.Clock",
-                    "--hint=string:sound-name:alarm-clock-elapsed",
-                    "Timer finished",
-                    "Time’s up.",
-                ])
-                .status();
+        .spawn(move || {
+            localizer.scope(|| {
+                if std::path::Path::new("/.flatpak-info").exists() {
+                    let _ = std::process::Command::new("/usr/bin/gdbus")
+                        .args([
+                            "call",
+                            "--session",
+                            "--dest",
+                            "org.freedesktop.portal.Desktop",
+                            "--object-path",
+                            "/org/freedesktop/portal/desktop",
+                            "--method",
+                            "org.freedesktop.portal.Notification.AddNotification",
+                            "countdown",
+                            &format!(
+                                "{{'title': <'{}'>, 'body': <'{}'>, 'priority': <'urgent'>}}",
+                                crate::i18n::variant_string("Timer finished"),
+                                crate::i18n::variant_string("Time’s up.")
+                            ),
+                        ])
+                        .output();
+                    return;
+                }
+                let _ = std::process::Command::new("/usr/bin/notify-send")
+                    .args([
+                        "--app-name=Clock",
+                        "--urgency=critical",
+                        "--icon=org.enzimos.Clock",
+                        "--hint=string:sound-name:alarm-clock-elapsed",
+                        &crate::i18n::tr("Timer finished"),
+                        &crate::i18n::tr("Time’s up."),
+                    ])
+                    .status();
+            })
         });
     iced::window::latest().then(|id| {
         id.map_or_else(Task::none, |id| {
@@ -404,16 +419,18 @@ impl Clock {
                     let (t, _) = self.dispatch(Msg::Add(p.id.clone()), now);
                     task = t
                 } else if !places.is_empty() && !zones::normalize(&self.query).is_empty() {
-                    self.warn = Some("Choose a city below or keep typing.")
+                    self.warn = Some(crate::i18n::tr("Choose a city below or keep typing."))
                 }
             }
             Msg::Add(id) if self.sheet == Sheet::Search => {
                 if self.zones.len() >= MAX_ZONES {
-                    self.warn = Some("Remove a city first. You can keep up to 32.")
+                    self.warn = Some(crate::i18n::tr(
+                        "Remove a city first. You can keep up to 32.",
+                    ))
                 } else if self.zones.contains(&id)
                     || zones::local_id(&self.local) == Some(id.as_str())
                 {
-                    self.warn = Some("That time zone is already shown.")
+                    self.warn = Some(crate::i18n::tr("That time zone is already shown."))
                 } else if zones::results(&self.query).iter().any(|p| p.id == id) {
                     self.zones.insert(0, id);
                     self.sheet = Sheet::Main;

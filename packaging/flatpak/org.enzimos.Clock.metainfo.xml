@@ -5,7 +5,40 @@
   <project_license>MIT</project_license>
   <name>Clock</name>
   <summary>Compare city times and run a countdown</summary>
-  <description><p>Follow local time around the world, time laps with the stopwatch and run a countdown alongside both.</p><p>Cities, preferences and timer state stay on this computer. The desktop can display an active timer and send a notification when it ends.</p></description>
+  <summary xml:lang="ar">قارن التوقيت بين المدن واضبط العد التنازلي</summary>
+  <summary xml:lang="de">Ortszeiten vergleichen und Countdown starten</summary>
+  <summary xml:lang="es">Compara horas entre ciudades y ejecuta una cuenta atrás</summary>
+  <summary xml:lang="fr">Comparer les heures des villes et lancer un compte à rebours</summary>
+  <summary xml:lang="hu">Városi idők összehasonlítása és visszaszámlálás indítása</summary>
+  <summary xml:lang="it">Confronta gli orari delle città e avvia un conto alla rovescia</summary>
+  <summary xml:lang="nl">Vergelijk tijden tussen steden en start een aftelling</summary>
+  <summary xml:lang="pl">Porównuj czas między miastami i rozpocznij odliczanie</summary>
+  <summary xml:lang="pt-BR">Compare horários entre cidades e inicie uma contagem regressiva</summary>
+  <summary xml:lang="sv">Jämför tider mellan städer och starta en nedräkning</summary>
+  <description>
+    <p>Follow local time around the world, time laps with the stopwatch and run a countdown alongside both.</p>
+    <p>Cities, preferences and timer state stay on this computer. The desktop can display an active timer and send a notification when it ends.</p>
+    <p xml:lang="ar">تابع التوقيت المحلي حول العالم، سجل الجولات بساعة الإيقاف واضبط العد التنازلي معهما.</p>
+    <p xml:lang="ar">تبقى المدن والتفضيلات وحالة المؤقت على هذا الكمبيوتر. يمكن لسطح المكتب عرض مؤقت نشط وإرسال إشعار عند انتهائه.</p>
+    <p xml:lang="de">Verfolge Ortszeiten weltweit, speichere Runden mit der Stoppuhr und starte parallel einen Countdown.</p>
+    <p xml:lang="de">Städte, Einstellungen und Timerzustand bleiben auf diesem Computer. Der Desktop kann einen laufenden Timer anzeigen und bei Ablauf eine Benachrichtigung senden.</p>
+    <p xml:lang="es">Sigue la hora local en todo el mundo, registra vueltas con el cronómetro y ejecuta una cuenta atrás junto a ellas.</p>
+    <p xml:lang="es">Ciudades, preferencias y el estado del temporizador permanecen en este equipo. El escritorio puede mostrar un temporizador activo y enviar una notificación cuando termine.</p>
+    <p xml:lang="fr">Suivez l’heure locale dans le monde entier, enregistrez des tours avec le chronomètre et lancez un compte à rebours en parallèle.</p>
+    <p xml:lang="fr">Les villes, préférences et l’état de la minuterie restent sur cet ordinateur. Le bureau peut afficher une minuterie active et envoyer une notification à son terme.</p>
+    <p xml:lang="hu">Kövesd a helyi időt a világban, rögzíts köröket a stopperrel és indíts velük párhuzamos visszaszámlálást.</p>
+    <p xml:lang="hu">A városok, beállítások és az időzítő állapota ezen a számítógépen marad. Az asztal megjelenítheti az aktív időzítőt és értesítést küldhet annak lejártakor.</p>
+    <p xml:lang="it">Segui l’ora locale in tutto il mondo, registra i giri con il cronometro e avvia un conto alla rovescia insieme a entrambi.</p>
+    <p xml:lang="it">Città, preferenze e stato del timer restano su questo computer. Il desktop può mostrare un timer attivo e inviare una notifica al termine.</p>
+    <p xml:lang="nl">Volg lokale tijd over de hele wereld, registreer rondes met de stopwatch en start tegelijk een aftelling.</p>
+    <p xml:lang="nl">Steden, voorkeuren en timerstatus blijven op deze computer. Het bureaublad kan een actieve timer tonen en een melding sturen wanneer deze afloopt.</p>
+    <p xml:lang="pl">Śledź czas lokalny na całym świecie, zapisuj okrążenia stoperem i rozpocznij odliczanie obok nich.</p>
+    <p xml:lang="pl">Miasta, preferencje i stan minutnika pozostają na tym komputerze. Pulpit może wyświetlać aktywny minutnik i wysłać powiadomienie po jego zakończeniu.</p>
+    <p xml:lang="pt-BR">Acompanhe a hora local pelo mundo, registre voltas com o cronômetro e execute uma contagem regressiva junto a ambas.</p>
+    <p xml:lang="pt-BR">Cidades, preferências e o estado do temporizador ficam neste computador. A área de trabalho pode exibir um temporizador ativo e enviar uma notificação quando ele terminar.</p>
+    <p xml:lang="sv">Följ lokal tid över hela världen, registrera varv med tidtagaruret och starta en nedräkning samtidigt.</p>
+    <p xml:lang="sv">Städer, inställningar och timerstatus stannar på den här datorn. Skrivbordet kan visa en aktiv timer och skicka en avisering när den tar slut.</p>
+  </description>
   <developer id="io.github.enz1m"><name>enzUI contributors</name></developer>
   <launchable type="desktop-id">org.enzimos.Clock.desktop</launchable>
   <url type="homepage">https://github.com/enz1m/clock</url>

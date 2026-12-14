@@ -2,6 +2,7 @@
 mod activity;
 mod app;
 mod dial;
+mod i18n;
 mod integration;
 mod model;
 mod storage;
@@ -35,11 +36,13 @@ fn main() -> iced::Result {
                 let now = model::Sample::now();
                 let here = now.utc.to_zoned(jiff::tz::TimeZone::system());
                 println!(
-                    "Clock {} · {} world zones · {} {} · monotonic clock available",
-                    env!("CARGO_PKG_VERSION"),
-                    zones::catalog().len(),
-                    zones::clock(&here, false),
-                    zones::offset(&here)
+                    "{}",
+                    i18n::check_ready(
+                        env!("CARGO_PKG_VERSION"),
+                        zones::catalog().len(),
+                        &zones::clock(&here, false),
+                        &zones::offset(&here),
+                    )
                 );
                 return Ok(());
             }
@@ -49,12 +52,15 @@ fn main() -> iced::Result {
             }
             "--help" | "-h" => {
                 println!(
-                    "Usage: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]"
+                    "{}",
+                    i18n::tr(
+                        "Usage: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]"
+                    )
                 );
                 return Ok(());
             }
             _ => {
-                eprintln!("Unknown option. Use enz-clock --help.");
+                eprintln!("{}", i18n::tr("Unknown option. Use enz-clock --help."));
                 std::process::exit(2)
             }
         }
@@ -70,7 +76,10 @@ fn main() -> iced::Result {
         || (cfg!(feature = "x11") && has_env("DISPLAY")))
     {
         eprintln!(
-            "Clock needs a graphical session. Run enz-clock --check for a headless self-check."
+            "{}",
+            i18n::tr(
+                "Clock needs a graphical session. Run enz-clock --check for a headless self-check."
+            )
         );
         std::process::exit(1);
     }
@@ -81,7 +90,7 @@ fn main() -> iced::Result {
         exit_on_close_request: false,
         ..id.window_settings(ShellLayout::TitlebarContent)
     });
-    enzui_widgets::app_setup::run(
+    enzui_widgets::app_setup::run_with_services(
         iced::application(
             move || {
                 let instance = owner
@@ -94,9 +103,10 @@ fn main() -> iced::Result {
             app::Clock::update,
             view::root,
         )
-        .title("Clock")
+        .title(|_: &app::Clock| i18n::tr("Clock"))
         .theme(app::Clock::theme)
         .subscription(app::Clock::subscription)
         .window(window),
+        enzui_widgets::app_setup::AppServices::default().localizer(i18n::from_environment()),
     )
 }
