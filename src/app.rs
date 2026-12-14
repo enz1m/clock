@@ -361,7 +361,7 @@ impl Clock {
             }
             Msg::Help => {
                 self.sheet = Sheet::Help;
-                task = focus("done")
+                task = focus(crate::view::HELP_DONE)
             }
             Msg::Tab(tab) if tab < 3 => {
                 self.tab = tab;

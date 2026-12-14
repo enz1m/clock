@@ -12,6 +12,8 @@ use enzui_widgets::{
     icon::{IconTone, enz_icon},
     list_row_surface::enz_list_row_surface,
     scroll_view::enz_scroll_view,
+    shortcut_list::ShortcutEntry,
+    shortcuts_dialog::enz_shortcuts_dialog,
     text_field::{TextFieldSize, enz_text_field_owned},
     theme_lookup::palette,
     title_bar::enz_title_bar,
@@ -273,6 +275,17 @@ fn scroll_region<'a>(id: &'static str, child: impl Into<El<'a>>, right: f32) -> 
 fn scrollbar() -> enzui_theme::ScrollbarTokens {
     enzui_theme::text_defaults::scrollbar().normalized()
 }
+fn done_footer<'a>(content: impl Into<El<'a>>) -> El<'a> {
+    column![
+        container(content).width(Fill).height(Fill),
+        container(link("Done", "done", Msg::Back))
+            .align_x(iced::alignment::Horizontal::Right)
+            .width(Fill)
+    ]
+    .spacing(8)
+    .height(Fill)
+    .into()
+}
 fn cities(a: &Clock, edit: bool) -> El<'_> {
     let mut header = row![
         title(if edit { "Edit cities" } else { "Cities" }, 16.),
@@ -280,9 +293,7 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
     ]
     .align_y(Alignment::Center)
     .spacing(4);
-    if edit {
-        header = header.push(link("Done", "done", Msg::Back))
-    } else {
+    if !edit {
         if !a.zones.is_empty() {
             header = header.push(link("Edit", "edit", Msg::Edit))
         }
@@ -297,7 +308,7 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
         )
     }
     if a.zones.is_empty() {
-        return column![
+        let empty = column![
             header,
             container(
                 column![
@@ -309,8 +320,12 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
             )
             .center(Fill)
         ]
-        .height(Fill)
-        .into();
+        .height(Fill);
+        return if edit {
+            done_footer(empty)
+        } else {
+            empty.into()
+        };
     }
     let here = a.now.utc.to_zoned(a.local.clone());
     let mut list = column![].spacing(0).width(Fill);
@@ -381,7 +396,7 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
                 .width(Fill),
         );
     }
-    column![
+    let content = column![
         header,
         scroll_region(
             "cities",
@@ -394,8 +409,12 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
         )
     ]
     .spacing(3)
-    .height(Fill)
-    .into()
+    .height(Fill);
+    if edit {
+        done_footer(content)
+    } else {
+        content.into()
+    }
 }
 fn picker(a: &Clock) -> El<'_> {
     let list = zones::results(&a.query);
@@ -454,10 +473,14 @@ fn picker(a: &Clock) -> El<'_> {
     } else if let Some(e) = a.warn {
         top = top.push(sub(e))
     }
+    let gutter = scrollbar().hit_width;
+    let picker = column![container(top).width(Fill).padding([0., gutter])]
+        .spacing(10)
+        .width(Length::Fill.max(580.))
+        .height(Fill);
     if list.is_empty() {
-        return top
+        return picker
             .push(container(sub("No matching time zones")).center(Fill))
-            .height(Fill)
             .into();
     }
     let mut rows = column![].spacing(2);
@@ -503,9 +526,13 @@ fn picker(a: &Clock) -> El<'_> {
                 .into_element(),
         );
     }
-    top.push(scroll_region("places", rows, scrollbar().hit_width))
-        .width(Length::Fill.max(580.))
-        .height(Fill)
+    picker
+        .push(
+            enz_scroll_view(rows)
+                .id(Id::new("places"))
+                .inset_x(gutter)
+                .into_element(),
+        )
         .into()
 }
 fn pulse(a: &Clock) -> f32 {
@@ -838,43 +865,31 @@ fn timer(a: &Clock) -> El<'_> {
     .inset_x(scrollbar().hit_width)
     .into_element()
 }
+// The framework's bare shortcuts surface supplies its own focusable close action.
+pub(crate) const HELP_DONE: &str = "enzui-shortcuts-dialog-close";
 fn help<'a>() -> El<'a> {
-    let mut rows = column![
-        row![
-            title("Keyboard shortcuts", 18.),
-            Space::new().width(Fill),
-            link("Done", "done", Msg::Back)
-        ]
-        .align_y(Alignment::Center)
+    let entries = [
+        ("Navigation", "Ctrl+1", "World"),
+        ("Navigation", "Ctrl+2", "Stopwatch"),
+        ("Navigation", "Ctrl+3", "Timer"),
+        ("Navigation", "Ctrl+N or Ctrl+F", "Add a city"),
+        ("Stopwatch & timer", "Space", "Start or pause"),
+        ("Stopwatch & timer", "L", "Mark a stopwatch lap"),
+        ("Stopwatch & timer", "R", "Reset when stopped"),
+        ("Window", "Ctrl+/", "Keyboard shortcuts"),
+        ("Window", "Esc", "Go back"),
+        ("Window", "Ctrl+Q", "Close / minimize"),
     ]
-    .spacing(11);
-    for (label, key) in [
-        ("World · Stopwatch · Timer", "Ctrl 1 · 2 · 3"),
-        ("Find a city", "Ctrl N"),
-        ("Start / pause", "Space"),
-        ("Mark a lap", "L"),
-        ("Reset when paused", "R"),
-        ("Go back", "Esc"),
-        ("Shortcuts", "Ctrl /"),
-        ("Close · minimizes during countdown", "Ctrl Q"),
-    ] {
-        rows = rows
-            .push(
-                row![
-                    text(label).size(14),
-                    Space::new().width(Fill),
-                    title(key, 14.)
-                ]
-                .align_y(Alignment::Center),
-            )
-            .push(rule::horizontal(1));
-    }
-    rows = rows.push(sub(
-        "Keep Clock open for desktop alerts. Running timers catch up when you reopen it.",
-    ));
-    scroll_region(
-        "shortcuts",
-        container(rows).width(Length::Fill.max(510.)),
-        scrollbar().hit_width,
-    )
+    .into_iter()
+    .map(|(section, key, label)| ShortcutEntry::new(section, key, label))
+    .collect();
+    let dialog = enz_shortcuts_dialog(true, entries)
+        .title("Keyboard shortcuts")
+        .close_label("Done")
+        .content_padding(12.)
+        .content_spacing(10.)
+        .into_surface(Some(Box::new(|| Msg::Back)));
+    container(container(dialog).id(Id::new("shortcuts-card")))
+        .center_x(Fill)
+        .into()
 }
