@@ -6,7 +6,7 @@ Follow local time around the world, time laps with the stopwatch and run a count
 
 ## Install
 
-With the [enzimOS remote](https://flatpak.enzim.dev/) configured, run `flatpak install enzimos dev.enzim.Clock`.
+With the [enzim Apps remote](https://flatpak.enzim.dev/) configured, run `flatpak install enzim dev.enzim.Clock`.
 
 ## Privacy and permissions
 
