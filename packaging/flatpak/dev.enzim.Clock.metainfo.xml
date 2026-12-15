@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <component type="desktop-application">
-  <id>org.enzimos.Clock</id>
+  <id>dev.enzim.Clock</id>
   <metadata_license>MIT</metadata_license>
   <project_license>MIT</project_license>
   <name>Clock</name>
@@ -40,7 +40,7 @@
     <p xml:lang="sv">Städer, inställningar och timerstatus stannar på den här datorn. Skrivbordet kan visa en aktiv timer och skicka en avisering när den tar slut.</p>
   </description>
   <developer id="io.github.enz1m"><name>enzUI contributors</name></developer>
-  <launchable type="desktop-id">org.enzimos.Clock.desktop</launchable>
+  <launchable type="desktop-id">dev.enzim.Clock.desktop</launchable>
   <url type="homepage">https://github.com/enz1m/clock</url>
   <url type="bugtracker">https://github.com/enz1m/clock/issues</url>
   <screenshots>
@@ -51,6 +51,7 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.2" date="2026-12-15"><description><p>The app ID is now dev.enzim.Clock.</p></description></release>
     <release version="0.5.1" date="2026-12-14"><description><p>Use the native shortcut dialog and align city controls. Available in 10 more languages.</p></description></release>
     <release version="0.5.0" date="2026-12-13"><description><p>Follow local time around the world, time laps with the stopwatch and run a countdown alongside both.</p></description></release>
   </releases>

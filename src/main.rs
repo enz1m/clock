@@ -12,7 +12,7 @@ mod view;
 mod wake;
 mod zones;
 
-const APP_ID: &str = "org.enzimos.Clock";
+const APP_ID: &str = "dev.enzim.Clock";
 
 fn main() -> iced::Result {
     use enzui_widgets::{

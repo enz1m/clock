@@ -115,7 +115,7 @@ fn notify() -> Task<Msg> {
                     .args([
                         "--app-name=Clock",
                         "--urgency=critical",
-                        "--icon=org.enzimos.Clock",
+                        "--icon=dev.enzim.Clock",
                         "--hint=string:sound-name:alarm-clock-elapsed",
                         &crate::i18n::tr("Timer finished"),
                         &crate::i18n::tr("Time’s up."),

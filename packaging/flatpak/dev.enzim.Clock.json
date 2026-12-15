@@ -1,5 +1,5 @@
 {
-  "app-id": "org.enzimos.Clock",
+  "app-id": "dev.enzim.Clock",
   "branch": "stable",
   "runtime": "org.freedesktop.Platform",
   "runtime-version": "25.08",
@@ -23,11 +23,11 @@
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
         "install -Dm755 target/release/enz-clock /app/bin/enz-clock",
-        "install -Dm644 packaging/flatpak/org.enzimos.Clock.desktop /app/share/applications/org.enzimos.Clock.desktop",
-        "install -Dm644 packaging/flatpak/org.enzimos.Clock.metainfo.xml /app/share/metainfo/org.enzimos.Clock.metainfo.xml",
-        "install -Dm644 assets/clock.svg /app/share/icons/hicolor/scalable/apps/org.enzimos.Clock.svg",
-        "install -Dm644 assets/clock.png /app/share/icons/hicolor/512x512/apps/org.enzimos.Clock.png",
-        "install -Dm644 LICENSE /app/share/licenses/org.enzimos.Clock/LICENSE"
+        "install -Dm644 packaging/flatpak/dev.enzim.Clock.desktop /app/share/applications/dev.enzim.Clock.desktop",
+        "install -Dm644 packaging/flatpak/dev.enzim.Clock.metainfo.xml /app/share/metainfo/dev.enzim.Clock.metainfo.xml",
+        "install -Dm644 assets/clock.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Clock.svg",
+        "install -Dm644 assets/clock.png /app/share/icons/hicolor/512x512/apps/dev.enzim.Clock.png",
+        "install -Dm644 LICENSE /app/share/licenses/dev.enzim.Clock/LICENSE"
       ],
       "sources": [
         {
@@ -38,7 +38,7 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/clock/releases/download/v0.5.1/clock-cargo-vendor-0.5.1.tar.xz",
+          "url": "https://github.com/enz1m/clock/releases/download/v0.5.2/clock-cargo-vendor-0.5.2.tar.xz",
           "sha256": "7d9ea20581fbc1c0289b96ad1260079ac22c924b3a81c6aa2557ba9eac2ca23e",
           "strip-components": 1
         },
