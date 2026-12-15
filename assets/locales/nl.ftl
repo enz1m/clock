@@ -85,9 +85,9 @@ clock-best-lap = { NUMBER($count, minimumIntegerDigits: 2) }  ★
 clock-am = a.m.
 clock-pm = p.m.
 clock-cli-check-ready = Klok { $version } · { $zones } wereldtijdzones · { $time } { $offset } · monotone klok beschikbaar
-clock-cli-usage = Gebruik: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
-clock-cli-unknown-option = Onbekende optie. Gebruik enz-clock --help.
-clock-cli-graphical-session = Klok heeft een grafische sessie nodig. Voer enz-clock --check uit voor een zelftest zonder interface.
+clock-cli-usage = Gebruik: enzim-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
+clock-cli-unknown-option = Onbekende optie. Gebruik enzim-clock --help.
+clock-cli-graphical-session = Klok heeft een grafische sessie nodig. Voer enzim-clock --check uit voor een zelftest zonder interface.
 clock-cli-local-prerequisites = Klok: alleen lokale vereisten (metadata, geen handshake).
 clock-cli-diagnose = { $local_prerequisites } center={ $center } activity={ $activity }
 clock-center-invalid-seconds = 1 tot 359999 hele seconden verwacht.

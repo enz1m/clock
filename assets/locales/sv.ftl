@@ -85,9 +85,9 @@ clock-best-lap = { NUMBER($count, minimumIntegerDigits: 2) }  ★
 clock-am = fm
 clock-pm = em
 clock-cli-check-ready = Klocka { $version } · { $zones } världstidszoner · { $time } { $offset } · monotonisk klocka tillgänglig
-clock-cli-usage = Användning: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
-clock-cli-unknown-option = Okänt alternativ. Använd enz-clock --help.
-clock-cli-graphical-session = Klocka behöver en grafisk session. Kör enz-clock --check för ett självtest utan gränssnitt.
+clock-cli-usage = Användning: enzim-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
+clock-cli-unknown-option = Okänt alternativ. Använd enzim-clock --help.
+clock-cli-graphical-session = Klocka behöver en grafisk session. Kör enzim-clock --check för ett självtest utan gränssnitt.
 clock-cli-local-prerequisites = Klocka: endast lokala krav (metadata, inget handshake).
 clock-cli-diagnose = { $local_prerequisites } center={ $center } activity={ $activity }
 clock-center-invalid-seconds = 1 till 359999 hela sekunder förväntades.

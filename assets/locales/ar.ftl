@@ -88,9 +88,9 @@ clock-best-lap = { NUMBER($count, minimumIntegerDigits: 2) }  ★
 clock-am = ص
 clock-pm = م
 clock-cli-check-ready = الساعة { $version } · { $zones } منطقة زمنية عالمية · { $time } { $offset } · ساعة رتيبة متاحة
-clock-cli-usage = الاستخدام: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
-clock-cli-unknown-option = خيار غير معروف. استخدم enz-clock --help.
-clock-cli-graphical-session = تحتاج الساعة إلى جلسة رسومية. شغل enz-clock --check لإجراء فحص ذاتي دون واجهة.
+clock-cli-usage = الاستخدام: enzim-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
+clock-cli-unknown-option = خيار غير معروف. استخدم enzim-clock --help.
+clock-cli-graphical-session = تحتاج الساعة إلى جلسة رسومية. شغل enzim-clock --check لإجراء فحص ذاتي دون واجهة.
 clock-cli-local-prerequisites = الساعة: المتطلبات المحلية فقط (بيانات وصفية؛ دون مصافحة).
 clock-cli-diagnose = { $local_prerequisites } center={ $center } activity={ $activity }
 clock-center-invalid-seconds = متوقع من 1 إلى 359999 ثانية صحيحة.

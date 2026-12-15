@@ -120,11 +120,11 @@ pub(crate) fn tr(source: &str) -> String {
         "Set at least one second." => "clock-set-one-second",
         "Timer finished" => "clock-timer-finished",
         "Time’s up." => "clock-time-up-sentence",
-        "Usage: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]" => {
+        "Usage: enzim-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]" => {
             "clock-cli-usage"
         }
-        "Unknown option. Use enz-clock --help." => "clock-cli-unknown-option",
-        "Clock needs a graphical session. Run enz-clock --check for a headless self-check." => {
+        "Unknown option. Use enzim-clock --help." => "clock-cli-unknown-option",
+        "Clock needs a graphical session. Run enzim-clock --check for a headless self-check." => {
             "clock-cli-graphical-session"
         }
         "Clock: local prerequisites only (metadata; no handshake)." => {

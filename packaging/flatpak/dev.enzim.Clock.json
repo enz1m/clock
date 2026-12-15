@@ -7,7 +7,7 @@
   "sdk-extensions": [
     "org.freedesktop.Sdk.Extension.rust-stable"
   ],
-  "command": "enz-clock",
+  "command": "enzim-clock",
   "finish-args": [
     "--socket=wayland",
     "--device=dri",
@@ -22,7 +22,7 @@
       "buildsystem": "simple",
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
-        "install -Dm755 target/release/enz-clock /app/bin/enz-clock",
+        "install -Dm755 target/release/enzim-clock /app/bin/enzim-clock",
         "install -Dm644 packaging/flatpak/dev.enzim.Clock.desktop /app/share/applications/dev.enzim.Clock.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Clock.metainfo.xml /app/share/metainfo/dev.enzim.Clock.metainfo.xml",
         "install -Dm644 assets/clock.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Clock.svg",

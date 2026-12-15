@@ -138,7 +138,7 @@ impl Clock {
     ) -> (Self, Task<Msg>) {
         let path = dirs::state_dir()
             .or_else(dirs::data_local_dir)
-            .map(|x| x.join("enz-clock/state.json"));
+            .map(|x| x.join("enzim-clock/state.json"));
         let (mut app, t) = Self::from_path(
             desktop,
             dark,

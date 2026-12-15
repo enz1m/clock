@@ -85,9 +85,9 @@ clock-best-lap = { NUMBER($count, minimumIntegerDigits: 2) }  ★
 clock-am = AM
 clock-pm = PM
 clock-cli-check-ready = Horloge { $version } · { $zones } fuseaux horaires · { $time } { $offset } · horloge monotone disponible
-clock-cli-usage = Utilisation : enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
-clock-cli-unknown-option = Option inconnue. Utilisez enz-clock --help.
-clock-cli-graphical-session = Horloge nécessite une session graphique. Exécutez enz-clock --check pour un autotest sans interface.
+clock-cli-usage = Utilisation : enzim-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
+clock-cli-unknown-option = Option inconnue. Utilisez enzim-clock --help.
+clock-cli-graphical-session = Horloge nécessite une session graphique. Exécutez enzim-clock --check pour un autotest sans interface.
 clock-cli-local-prerequisites = Horloge : prérequis locaux uniquement (métadonnées, sans handshake).
 clock-cli-diagnose = { $local_prerequisites } center={ $center } activity={ $activity }
 clock-center-invalid-seconds = De 1 à 359999 secondes entières attendues.

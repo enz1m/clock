@@ -47,20 +47,20 @@ fn main() -> iced::Result {
                 return Ok(());
             }
             "--version" => {
-                println!("enz-clock {}", env!("CARGO_PKG_VERSION"));
+                println!("enzim-clock {}", env!("CARGO_PKG_VERSION"));
                 return Ok(());
             }
             "--help" | "-h" => {
                 println!(
                     "{}",
                     i18n::tr(
-                        "Usage: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]"
+                        "Usage: enzim-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]"
                     )
                 );
                 return Ok(());
             }
             _ => {
-                eprintln!("{}", i18n::tr("Unknown option. Use enz-clock --help."));
+                eprintln!("{}", i18n::tr("Unknown option. Use enzim-clock --help."));
                 std::process::exit(2)
             }
         }
@@ -78,7 +78,7 @@ fn main() -> iced::Result {
         eprintln!(
             "{}",
             i18n::tr(
-                "Clock needs a graphical session. Run enz-clock --check for a headless self-check."
+                "Clock needs a graphical session. Run enzim-clock --check for a headless self-check."
             )
         );
         std::process::exit(1);

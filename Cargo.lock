@@ -908,7 +908,7 @@ dependencies = [
 ]
 
 [[package]]
-name = "enz-clock"
+name = "enzim-clock"
 version = "0.5.2"
 dependencies = [
  "async-io",

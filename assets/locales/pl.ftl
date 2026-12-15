@@ -86,9 +86,9 @@ clock-best-lap = { NUMBER($count, minimumIntegerDigits: 2) }  ★
 clock-am = AM
 clock-pm = PM
 clock-cli-check-ready = Zegar { $version } · { $zones } strefy czasowe świata · { $time } { $offset } · zegar monotoniczny dostępny
-clock-cli-usage = Użycie: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
-clock-cli-unknown-option = Nieznana opcja. Użyj enz-clock --help.
-clock-cli-graphical-session = Zegar wymaga sesji graficznej. Uruchom enz-clock --check, aby wykonać autotest bez interfejsu.
+clock-cli-usage = Użycie: enzim-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
+clock-cli-unknown-option = Nieznana opcja. Użyj enzim-clock --help.
+clock-cli-graphical-session = Zegar wymaga sesji graficznej. Uruchom enzim-clock --check, aby wykonać autotest bez interfejsu.
 clock-cli-local-prerequisites = Zegar: tylko lokalne wymagania (metadane, bez handshake).
 clock-cli-diagnose = { $local_prerequisites } center={ $center } activity={ $activity }
 clock-center-invalid-seconds = Oczekiwano od 1 do 359999 pełnych sekund.

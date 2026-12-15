@@ -88,9 +88,9 @@ clock-today = Today
 clock-tomorrow = Tomorrow
 clock-yesterday = Yesterday
 clock-cli-check-ready = Clock { $version } · { $zones } world zones · { $time } { $offset } · monotonic clock available
-clock-cli-usage = Usage: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
-clock-cli-unknown-option = Unknown option. Use enz-clock --help.
-clock-cli-graphical-session = Clock needs a graphical session. Run enz-clock --check for a headless self-check.
+clock-cli-usage = Usage: enzim-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
+clock-cli-unknown-option = Unknown option. Use enzim-clock --help.
+clock-cli-graphical-session = Clock needs a graphical session. Run enzim-clock --check for a headless self-check.
 clock-cli-local-prerequisites = Clock: local prerequisites only (metadata; no handshake).
 clock-cli-diagnose = { $local_prerequisites } center={ $center } activity={ $activity }
 clock-center-invalid-seconds = Expected 1 to 359999 whole seconds.

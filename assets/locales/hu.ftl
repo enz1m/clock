@@ -82,9 +82,9 @@ clock-best-lap = { NUMBER($count, minimumIntegerDigits: 2) }  ★
 clock-am = de.
 clock-pm = du.
 clock-cli-check-ready = Óra { $version } · { $zones } világidőzóna · { $time } { $offset } · monotonikus óra elérhető
-clock-cli-usage = Használat: enz-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
-clock-cli-unknown-option = Ismeretlen kapcsoló. Használd az enz-clock --help parancsot.
-clock-cli-graphical-session = Az Órához grafikus munkamenet szükséges. Futtasd az enz-clock --check parancsot felület nélküli önellenőrzéshez.
+clock-cli-usage = Használat: enzim-clock [--light | --dark] [--reduce-motion] [--standalone] [--check | --check-local | --version]
+clock-cli-unknown-option = Ismeretlen kapcsoló. Használd az enzim-clock --help parancsot.
+clock-cli-graphical-session = Az Órához grafikus munkamenet szükséges. Futtasd az enzim-clock --check parancsot felület nélküli önellenőrzéshez.
 clock-cli-local-prerequisites = Óra: csak helyi előfeltételek (metaadatok, kézfogás nélkül).
 clock-cli-diagnose = { $local_prerequisites } center={ $center } activity={ $activity }
 clock-center-invalid-seconds = 1 és 359999 közötti egész másodperc szükséges.
