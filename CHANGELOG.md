@@ -1,5 +1,9 @@
 # Clock changes
 
+## 0.5.4
+
+Screen readers can now see and read the app.
+
 ## 0.5.3
 
 The app command is now enzim-clock, and integration with the desktop uses the dev.enzim service names.
