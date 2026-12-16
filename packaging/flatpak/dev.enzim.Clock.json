@@ -10,6 +10,7 @@
   "command": "enzim-clock",
   "finish-args": [
     "--socket=wayland",
+    "--talk-name=org.a11y.Bus",
     "--device=dri",
     "--filesystem=xdg-run/enzui-activity:ro"
   ],
