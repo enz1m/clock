@@ -2,6 +2,8 @@
 
 Follow local time around the world, time laps with the stopwatch and run a countdown alongside both.
 
+[Clock guide](https://enzim.dev/docs/apps/clock)
+
 <img src="docs/screenshots/light.png" width="300" alt="World clocks in light mode"> <img src="docs/screenshots/dark.png" width="300" alt="World clocks in dark mode">
 
 ## Install
