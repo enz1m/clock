@@ -485,7 +485,10 @@ impl BackgroundApp for Background {
         match message {
             BgMsg::App(msg) => {
                 if matches!(msg, Msg::Activate) {
-                    self.present = true;
+                    if !self.app.desktop.drain(None).0.is_empty() {
+                        self.present = true;
+                    }
+                    return Task::none();
                 }
                 self.app.update(msg).map(BgMsg::App)
             }
