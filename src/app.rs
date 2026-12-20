@@ -77,7 +77,7 @@ pub struct Clock {
     pub store_warning: bool,
     pub flash: Option<u64>,
     pub(crate) local_services: crate::integration::Local,
-    desktop: SingleInstance,
+    pub(crate) desktop: SingleInstance,
     store: Option<Store>,
     next_local_sync: u64,
 }
@@ -253,7 +253,7 @@ impl Clock {
             _ => None,
         }
     }
-    fn deadline(&self) -> Option<u64> {
+    pub(crate) fn deadline(&self) -> Option<u64> {
         (self.timer.phase == Phase::Running).then(|| {
             self.now
                 .ms

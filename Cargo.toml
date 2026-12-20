@@ -24,7 +24,7 @@ rustix = {version = "1", features = ["time", "process"]}
 
 async-io = "2.6"
 
-enzui-agent = { features = ["iced-consumer"], git = "https://github.com/enz1m/enzui.git", rev = "0dc9c8bee8d59e7e3ebd653546480039b78d7ec9" }
+enzui-agent = { features = ["iced-consumer", "background", "task-host"], git = "https://github.com/enz1m/enzui.git", rev = "0dc9c8bee8d59e7e3ebd653546480039b78d7ec9" }
 tokio = { version = "1", features = ["net", "time", "rt", "io-util", "sync", "macros"] }
 
 [dev-dependencies]

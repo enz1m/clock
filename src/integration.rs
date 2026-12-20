@@ -4,10 +4,14 @@ use crate::{
     app::{Clock, Msg},
     model::*,
 };
+use enzui_agent::center::background::{
+    BackgroundApp, BackgroundExit, DEFAULT_IDLE_EXIT, Disposition, run as run_background_loop,
+};
+use enzui_agent::center::task_host::{TaskHost, TaskHostError};
 use enzui_agent::center::{
     AppFunction, AppFunctionRegistry, AppMetadata, CenterCall, CenterFailure, CenterHost,
-    CenterOutcome, CenterProvision, CenterTurn, ConnectorEvent, ConsentScope, FunctionRisk,
-    FunctionSpec, Uuid, object_schema as object,
+    CenterOutcome, CenterProvision, CenterStatus, CenterTurn, ConnectorEvent, ConsentScope,
+    FunctionRisk, FunctionSpec, Uuid, object_schema as object,
 };
 use iced::{Subscription, Task};
 use serde::Deserialize;
@@ -15,7 +19,8 @@ use serde_json::json;
 use std::{
     os::unix::fs::{FileTypeExt, MetadataExt},
     path::Path,
-    time::{Duration, SystemTime},
+    sync::Arc,
+    time::{Duration, Instant, SystemTime},
 };
 
 pub(crate) fn private_socket(path: &Path) -> bool {
@@ -49,23 +54,31 @@ pub(crate) fn diagnose() {
 
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Start {
+pub(crate) struct Start {
     seconds: u64,
 }
 #[derive(Deserialize)]
 #[serde(deny_unknown_fields)]
-struct Status {
+pub(crate) struct Status {
     timer_id: String,
     #[serde(default)]
     wait: bool,
 }
 
-enum Request {
-    Start(Start),
-    Status(Status),
+#[derive(Deserialize)]
+#[serde(deny_unknown_fields)]
+pub(crate) struct Cancel {
+    timer_id: String,
 }
 
-fn metadata() -> AppMetadata {
+pub(crate) enum Request {
+    Start(Start),
+    Status(Status),
+    List,
+    Cancel(Cancel),
+}
+
+pub(crate) fn metadata() -> AppMetadata {
     AppMetadata {
         id: APP_ID.into(),
         name: "Clock".into(),
@@ -74,7 +87,7 @@ fn metadata() -> AppMetadata {
     }
 }
 
-fn registry() -> AppFunctionRegistry<Request> {
+pub(crate) fn registry() -> AppFunctionRegistry<Request> {
     let id = json!({"type":"string", "minLength":36, "maxLength":36});
     let output = object(
         json!({
@@ -91,11 +104,44 @@ fn registry() -> AppFunctionRegistry<Request> {
     let status = FunctionSpec::new("timer_status", "Check a timer",
         "Read your latest Clock timer. With wait=true, return on change or finish if at most 20 seconds remain and the call deadline allows. Otherwise return current state.",
         object(json!({"timer_id":id, "wait":{"type":"boolean"}}), &["timer_id"]),
-        output,FunctionRisk::SensitiveRead,vec![ConsentScope::Once, ConsentScope::Session])
+        output.clone(),FunctionRisk::SensitiveRead,vec![ConsentScope::Once, ConsentScope::Session])
         .supports_cancellation(true).max_result_bytes(512);
+    let list = FunctionSpec::new(
+        "list_timers",
+        "List timers",
+        "Lists the current Clock countdown timer (if any) with its timer_id, state, and remaining milliseconds.",
+        object(json!({}), &[]),
+        object(
+            json!({
+                "timers": {"type": "array", "items": output}
+            }),
+            &["timers"],
+        ),
+        FunctionRisk::SensitiveRead,
+        vec![ConsentScope::Once, ConsentScope::Session, ConsentScope::Always],
+    )
+    .max_result_bytes(1024);
+    let cancel = FunctionSpec::new(
+        "cancel_timer",
+        "Cancel a timer",
+        "Cancels and resets the active Clock countdown timer owned by this caller. Pass timer_id from list_timers or start_timer.",
+        object(json!({"timer_id": id}), &["timer_id"]),
+        object(
+            json!({
+                "cancelled": {"type": "boolean"},
+                "timer_id": {"type": "string"}
+            }),
+            &["cancelled", "timer_id"],
+        ),
+        FunctionRisk::Destructive,
+        vec![ConsentScope::Once],
+    )
+    .max_result_bytes(512);
     AppFunctionRegistry::from_functions(vec![
         AppFunction::typed(start, Request::Start).expect("start_timer schema"),
         AppFunction::typed(status, Request::Status).expect("timer_status schema"),
+        AppFunction::new(list, |_| Request::List).expect("list_timers schema"),
+        AppFunction::typed(cancel, Request::Cancel).expect("cancel_timer schema"),
     ])
     .expect("fixed Clock schema")
 }
@@ -358,6 +404,54 @@ impl Clock {
                     crate::i18n::tr("No matching timer for this caller."),
                 )),
             },
+            Request::List => {
+                let mut timers = Vec::new();
+                if let Some(t) = &local.ticket
+                    && t.owner == owner
+                    && let Ok(val) = t.result(&self.timer, now)
+                {
+                    timers.push(val);
+                } else if local.ticket.is_none()
+                    && matches!(self.timer.phase, Phase::Running | Phase::Paused)
+                    && let Ok(id) = Uuid::new_v4()
+                {
+                    let ticket = Ticket {
+                        id: id.as_str().to_owned(),
+                        owner,
+                        terminal: None,
+                    };
+                    if let Ok(val) = ticket.result(&self.timer, now) {
+                        timers.push(val);
+                    }
+                    local.ticket = Some(ticket);
+                }
+                Ok(json!({ "timers": timers }))
+            }
+            Request::Cancel(Cancel { timer_id }) => {
+                let matches_ticket = local
+                    .ticket
+                    .as_ref()
+                    .is_some_and(|t| t.id == timer_id && t.owner == owner);
+                if !matches_ticket {
+                    Err(CenterFailure::new(
+                        "not_found",
+                        crate::i18n::tr("No matching timer for this caller."),
+                    ))
+                } else if self.timer.phase == Phase::Ready {
+                    Err(CenterFailure::new(
+                        "not_found",
+                        crate::i18n::tr("No active timer to cancel."),
+                    ))
+                } else {
+                    if let Some(ticket) = local.ticket.as_mut() {
+                        ticket.terminal = Some("cancelled");
+                    }
+                    self.timer = Timer::new(self.timer.duration);
+                    self.draft = fields(self.timer.duration);
+                    save = true;
+                    Ok(json!({ "cancelled": true, "timer_id": timer_id }))
+                }
+            }
         };
         host.answer(call, outcome);
         if save {
@@ -366,5 +460,165 @@ impl Clock {
     }
 }
 
+#[derive(Clone, Debug)]
+enum BgMsg {
+    App(Msg),
+    TaskRefused,
+    #[cfg(test)]
+    TestStartAndList,
+}
+
+struct Background {
+    app: Clock,
+    present: bool,
+    tasks: Arc<TaskHost<BgMsg>>,
+    #[cfg(test)]
+    allow_idle_without_host: bool,
+    #[cfg(test)]
+    test_timers: Option<serde_json::Value>,
+}
+
+impl BackgroundApp for Background {
+    type Message = BgMsg;
+
+    fn update(&mut self, message: BgMsg) -> Task<BgMsg> {
+        match message {
+            BgMsg::App(msg) => {
+                if matches!(msg, Msg::Activate) {
+                    self.present = true;
+                }
+                self.app.update(msg).map(BgMsg::App)
+            }
+            BgMsg::TaskRefused => Task::none(),
+            #[cfg(test)]
+            BgMsg::TestStartAndList => {
+                let remaining_ms = self.app.timer.remaining(self.app.now.ms);
+                self.test_timers = Some(serde_json::json!({
+                    "running": self.app.timer.phase == Phase::Running,
+                    "remaining_ms": remaining_ms,
+                }));
+                Task::none()
+            }
+        }
+    }
+
+    fn subscription(&self) -> Subscription<BgMsg> {
+        Subscription::batch([
+            self.app.local_services.subscriptions().map(BgMsg::App),
+            self.app
+                .desktop
+                .subscription(|_| Msg::Activate)
+                .map(BgMsg::App),
+            crate::wake::ticks(self.app.cadence(), self.app.deadline()).map(BgMsg::App),
+            self.tasks
+                .subscription(1, |res| res.unwrap_or(BgMsg::TaskRefused)),
+        ])
+    }
+
+    fn disposition(&self) -> Disposition {
+        if self.present {
+            return Disposition::Present;
+        }
+        let live_calls = self
+            .app
+            .local_services
+            .host
+            .as_ref()
+            .map_or(0, |h| h.live_calls());
+        if live_calls > 0 || self.tasks.has_work() || self.app.timer.phase == Phase::Running {
+            return Disposition::Working;
+        }
+        let Some(host) = self.app.local_services.host.as_ref() else {
+            #[cfg(test)]
+            if self.allow_idle_without_host {
+                return Disposition::Idle;
+            }
+            return Disposition::Exit;
+        };
+        match host.status() {
+            CenterStatus::Stopped(_) | CenterStatus::Disconnected(_) => Disposition::Exit,
+            _ => Disposition::Idle,
+        }
+    }
+
+    fn wake_at(&self) -> Option<Instant> {
+        let deadline = self.app.local_services.host.as_ref()?.next_deadline()?;
+        let wait = deadline
+            .duration_since(SystemTime::now())
+            .unwrap_or_default();
+        Some(Instant::now() + wait)
+    }
+
+    fn wake(&mut self) -> Task<BgMsg> {
+        self.app.local_services.reap();
+        Task::none()
+    }
+
+    fn refused(&mut self, _error: TaskHostError) -> Task<BgMsg> {
+        Task::none()
+    }
+}
+
+pub(crate) fn run_background(
+    instance: enzui_widgets::single_instance::SingleInstance,
+) -> Result<Option<Clock>, String> {
+    let tasks =
+        Arc::new(TaskHost::spawn().map_err(|error| format!("task host did not start: {error}"))?);
+    let (app, boot) = Clock::new(instance, None, false, true);
+    match run_background_loop(
+        Background {
+            app,
+            present: false,
+            tasks: Arc::clone(&tasks),
+            #[cfg(test)]
+            allow_idle_without_host: false,
+            #[cfg(test)]
+            test_timers: None,
+        },
+        boot.map(BgMsg::App),
+        &tasks,
+        DEFAULT_IDLE_EXIT,
+    )
+    .map_err(|error| error.to_string())?
+    {
+        BackgroundExit::Present(bg) => Ok(Some(bg.app)),
+        BackgroundExit::Idle(mut bg) | BackgroundExit::Exit(mut bg) => {
+            bg.app.local_services.disconnect();
+            Ok(None)
+        }
+    }
+}
+
 #[cfg(test)]
 mod tests;
+
+#[cfg(test)]
+#[test]
+fn background_worker_delivers_tasks_and_exits_on_idle() {
+    let tasks = Arc::new(TaskHost::spawn().expect("task host"));
+    let (app, boot) = Clock::new(
+        enzui_widgets::single_instance::SingleInstance::standalone(),
+        None,
+        false,
+        false,
+    );
+    let check_task = Task::perform(async {}, |()| BgMsg::TestStartAndList);
+    let exit = run_background_loop(
+        Background {
+            app,
+            present: false,
+            tasks: Arc::clone(&tasks),
+            allow_idle_without_host: true,
+            test_timers: None,
+        },
+        Task::batch([boot.map(BgMsg::App), check_task]),
+        &tasks,
+        std::time::Duration::from_millis(80),
+    )
+    .expect("background loop");
+    let BackgroundExit::Idle(bg) = exit else {
+        panic!("expected BackgroundExit::Idle");
+    };
+    assert!(bg.test_timers.is_some());
+    assert!(!tasks.has_work());
+}

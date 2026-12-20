@@ -10,6 +10,8 @@
   "command": "enzim-clock",
   "finish-args": [
     "--socket=wayland",
+    "--filesystem=xdg-run/enzui:ro",
+    "--filesystem=~/.local/state/enzui/apps/dev.enzim.Clock.credential.json:ro",
     "--talk-name=org.a11y.Bus",
     "--device=dri",
     "--filesystem=xdg-run/enzui-activity:ro"
@@ -24,6 +26,8 @@
       "build-commands": [
         "cargo build --locked --offline --release --jobs \"${FLATPAK_BUILDER_N_JOBS:-2}\"",
         "install -Dm755 target/release/enzim-clock /app/bin/enzim-clock",
+        "mkdir -p /app/share/enzui/agent-apps",
+        "/app/bin/enzim-clock --export-agent-manifest > /app/share/enzui/agent-apps/dev.enzim.Clock.json",
         "install -Dm644 packaging/flatpak/dev.enzim.Clock.desktop /app/share/applications/dev.enzim.Clock.desktop",
         "install -Dm644 packaging/flatpak/dev.enzim.Clock.metainfo.xml /app/share/metainfo/dev.enzim.Clock.metainfo.xml",
         "install -Dm644 assets/clock.svg /app/share/icons/hicolor/scalable/apps/dev.enzim.Clock.svg",

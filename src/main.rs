@@ -23,6 +23,7 @@ fn main() -> iced::Result {
     let mut dark = None;
     let mut reduced = false;
     let mut local = true;
+    let mut background = false;
     for arg in std::env::args().skip(1) {
         match arg.as_str() {
             "--standalone" => local = false,
@@ -32,6 +33,19 @@ fn main() -> iced::Result {
             "--check-local" => {
                 integration::diagnose();
                 return Ok(());
+            }
+            "--export-agent-manifest" => {
+                use std::io::Write;
+                let bytes = enzui_agent::center::installed::manifest(
+                    &integration::registry(),
+                    integration::metadata(),
+                )
+                .expect("valid Clock tool catalog");
+                std::io::stdout().write_all(&bytes).expect("write catalog");
+                return Ok(());
+            }
+            "--agent-background" => {
+                background = true;
             }
             "--check" => {
                 let now = model::Sample::now();
@@ -66,10 +80,23 @@ fn main() -> iced::Result {
             }
         }
     }
-    let owner = match SingleInstance::start(APP_ID) {
+    let mut owner = match SingleInstance::start(APP_ID) {
         InstanceStart::Forwarded => return Ok(()),
-        InstanceStart::Owner(o, _) => std::sync::Mutex::new(Some(o)),
+        InstanceStart::Owner(o, _) => Some(o),
     };
+    let presented = if background {
+        match integration::run_background(owner.take().expect("owned instance")) {
+            Ok(Some(app)) => Some(app),
+            Ok(None) => return Ok(()),
+            Err(error) => {
+                eprintln!("enzim-clock: background mode: {error}");
+                std::process::exit(1);
+            }
+        }
+    } else {
+        None
+    };
+    let boot = std::sync::Mutex::new(Some((owner, presented)));
     // Avoid winit's event-loop panic on a genuinely headless invocation.
     let has_env = |k: &str| std::env::var_os(k).is_some_and(|s| !s.is_empty());
     if !(has_env("WAYLAND_DISPLAY")
@@ -94,11 +121,15 @@ fn main() -> iced::Result {
     enzui_widgets::app_setup::run_with_services(
         iced::application(
             move || {
-                let instance = owner
+                let (inst, pres) = boot
                     .lock()
                     .unwrap_or_else(std::sync::PoisonError::into_inner)
                     .take()
-                    .unwrap_or_else(SingleInstance::standalone);
+                    .unwrap_or((None, None));
+                if let Some(app) = pres {
+                    return (app, iced::Task::none());
+                }
+                let instance = inst.unwrap_or_else(SingleInstance::standalone);
                 app::Clock::new(instance, dark, reduced, local)
             },
             app::Clock::update,

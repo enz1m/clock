@@ -57,11 +57,11 @@ fn status(id: &Value, wait: bool) -> Invocation {
 fn registry_matches_center_app_and_scoped_authority() {
     let spec = registry().registration(metadata()).unwrap();
     assert_eq!(spec.app.id, APP_ID);
-    assert_eq!(spec.functions.len(), 2);
+    assert_eq!(spec.functions.len(), 4);
     for f in &spec.functions {
         assert_eq!(f.input_schema["additionalProperties"], false);
         assert_eq!(f.output_schema["additionalProperties"], false);
-        assert_eq!(f.max_result_bytes, 512);
+        assert!(f.max_result_bytes <= 1024);
         match f.id.as_str() {
             "start_timer" => {
                 assert_eq!(f.title, "Start a timer");
@@ -73,6 +73,13 @@ fn registry_matches_center_app_and_scoped_authority() {
                 assert_eq!(f.title, "Check a timer");
                 assert_eq!(f.risk, FunctionRisk::SensitiveRead);
                 assert!(f.supports_cancellation);
+            }
+            "list_timers" => {
+                assert_eq!(f.risk, FunctionRisk::SensitiveRead);
+            }
+            "cancel_timer" => {
+                assert_eq!(f.risk, FunctionRisk::Destructive);
+                assert_eq!(f.allowed_consent, vec![ConsentScope::Once]);
             }
             _ => panic!("no extra action"),
         }
