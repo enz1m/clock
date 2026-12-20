@@ -492,10 +492,11 @@ impl BackgroundApp for Background {
             BgMsg::TaskRefused => Task::none(),
             #[cfg(test)]
             BgMsg::TestStartAndList => {
-                let remaining_ms = self.app.timer.remaining(self.app.now.ms);
+                self.app.timer = Timer::new(150);
+                self.app.timer.toggle(self.app.now.ms);
                 self.test_timers = Some(serde_json::json!({
                     "running": self.app.timer.phase == Phase::Running,
-                    "remaining_ms": remaining_ms,
+                    "remaining_ms": self.app.timer.remaining(self.app.now.ms),
                 }));
                 Task::none()
             }
@@ -503,13 +504,16 @@ impl BackgroundApp for Background {
     }
 
     fn subscription(&self) -> Subscription<BgMsg> {
+        let cadence = (self.app.timer.phase == Phase::Running)
+            .then(|| self.app.cadence())
+            .flatten();
         Subscription::batch([
             self.app.local_services.subscriptions().map(BgMsg::App),
             self.app
                 .desktop
                 .subscription(|_| Msg::Activate)
                 .map(BgMsg::App),
-            crate::wake::ticks(self.app.cadence(), self.app.deadline()).map(BgMsg::App),
+            crate::wake::ticks(cadence, self.app.deadline()).map(BgMsg::App),
             self.tasks
                 .subscription(1, |res| res.unwrap_or(BgMsg::TaskRefused)),
         ])
@@ -619,6 +623,7 @@ fn background_worker_delivers_tasks_and_exits_on_idle() {
     let BackgroundExit::Idle(bg) = exit else {
         panic!("expected BackgroundExit::Idle");
     };
-    assert!(bg.test_timers.is_some());
+    assert_eq!(bg.test_timers.as_ref().expect("started")["running"], true);
+    assert_eq!(bg.app.timer.phase, Phase::Done, "background timer must tick to Done");
     assert!(!tasks.has_work());
 }
