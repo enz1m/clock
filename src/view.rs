@@ -442,7 +442,6 @@ fn picker(a: &Clock) -> El<'_> {
     let ready = candidate.filter(|p| {
         a.zones.len() < MAX_ZONES && !a.zones.contains(&p.id) && local != Some(p.id.as_str())
     });
-    // The trailing slot preserves a 30 px target and a city-specific accessible name.
     let add = enz_button(tr("Add"), Msg::CommitCity)
         .id(Id::new("add-match"))
         .size(ButtonSize::Lg)
@@ -454,29 +453,23 @@ fn picker(a: &Clock) -> El<'_> {
         .aria_label(ready.map_or_else(|| tr("Add matching city"), |p| i18n::add_city(&p.city)))
         .enabled(ready.is_some())
         .into_element();
-    let input = enz_text_field_owned("", tr("City or time zone"), a.query.clone(), Msg::Query)
+    let input = enzui_widgets::search_field::enz_search_field(&a.query, Msg::Query)
+        .placeholder(tr("Search by city or IANA time zone"))
         .id(Id::new("query"))
-        .aria_label(tr("Search by city or IANA time zone"))
-        .size(TextFieldSize::Lg)
-        .padding_x(5.)
-        .leading(
-            container(
-                enz_icon("search")
-                    .size(16.)
-                    .tint_theme_tone(IconTone::Muted)
-                    .into_element(),
-            )
-            .padding(iced::padding::left(6)),
-        )
-        .trailing(add);
+        .responsive(false)
+        .size(TextFieldSize::Lg);
     let input = if ready.is_some() {
         input.on_submit(Msg::CommitCity)
     } else {
         input
     };
-    let search = container(input.into_element())
-        .id(Id::new("search-frame"))
-        .width(Fill);
+    let search = container(
+        row![input.into_element(), add]
+            .spacing(4)
+            .align_y(Alignment::Center),
+    )
+    .id(Id::new("search-frame"))
+    .width(Fill);
     let mut top = column![
         row![
             title(tr("Add a city"), 17.),

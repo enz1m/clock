@@ -609,7 +609,7 @@ fn city_action_stays_in_frame_and_works_by_mouse_and_keyboard() {
     use iced::keyboard::key::Named;
     for dark in [true, false] {
         for size in [app::MIN_SIZE, app::DEFAULT_SIZE, Size::new(960., 620.)] {
-            for activation in 0..4 {
+            for activation in 0..5 {
                 let mut c = fixture(dark);
                 c.window = size;
                 send(&mut c, Msg::Search, 0);
@@ -659,26 +659,35 @@ fn city_action_stays_in_frame_and_works_by_mouse_and_keyboard() {
                         ui.tap_key(Named::Enter);
                     }
                     _ => {
-                        let mut op: Box<dyn Operation> = if activation == 2 {
-                            enzui_core::focus::focus_and_reveal_id::<()>(Id::new("add-match"))
-                        } else {
+                        if activation != 2 {
                             ui.click(Id::new("query")).unwrap();
-                            Box::new(enzui_core::focus::focus_next_wrapping::<()>())
-                        };
-                        // Follow the runtime's chained focus operations.
-                        loop {
-                            ui.operate(&mut *op);
-                            match op.finish() {
-                                iced::advanced::widget::operation::Outcome::Chain(next) => {
-                                    op = next
+                        }
+                        let steps = if activation == 3 { 2 } else { 1 };
+                        for _ in 0..steps {
+                            let mut op: Box<dyn Operation> = if activation == 2 {
+                                enzui_core::focus::focus_and_reveal_id::<()>(Id::new("add-match"))
+                            } else {
+                                Box::new(enzui_core::focus::focus_next_wrapping::<()>())
+                            };
+                            // Follow the runtime's chained focus operations.
+                            loop {
+                                ui.operate(&mut *op);
+                                match op.finish() {
+                                    iced::advanced::widget::operation::Outcome::Chain(next) => {
+                                        op = next
+                                    }
+                                    _ => break,
                                 }
-                                _ => break,
                             }
                         }
                         ui.tap_key(Named::Space);
                     }
                 }
                 let messages: Vec<_> = ui.into_messages().collect();
+                if activation == 4 {
+                    assert!(matches!(messages.as_slice(), [Msg::Query(q)] if q.is_empty()));
+                    continue;
+                }
                 assert_eq!(
                     messages
                         .iter()
