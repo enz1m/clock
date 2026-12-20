@@ -1,4 +1,5 @@
 #![forbid(unsafe_code)]
+mod about;
 mod activity;
 mod app;
 mod dial;

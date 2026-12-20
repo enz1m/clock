@@ -21,6 +21,7 @@ pub enum Sheet {
 
 #[derive(Clone, Debug)]
 pub enum Msg {
+    AppAbout(enzui_widgets::about_dialog::AboutAction),
     Tick,
     Resize(Size),
     Window(WindowCommand),
@@ -58,6 +59,7 @@ pub enum Msg {
 pub struct Clock {
     pub themes: ThemeIntegration,
     pub window: Size,
+    pub about_open: bool,
     pub menu: bool,
     pub sheet: Sheet,
     pub query: String,
@@ -198,6 +200,7 @@ impl Clock {
                 local_services: Default::default(),
                 window: DEFAULT_SIZE,
                 desktop,
+                about_open: false,
                 menu: false,
                 sheet: Sheet::Main,
                 query: String::new(),
@@ -329,6 +332,7 @@ impl Clock {
             _ => {}
         }
         let msg = match msg {
+            Msg::Key(..) if self.about_open => return (Task::none(), done),
             Msg::Key(key, ctrl) => match self.dispatch_key(key, ctrl) {
                 Some(action) => action,
                 None => return (Task::none(), done),
@@ -363,6 +367,10 @@ impl Clock {
             Msg::Window(c) => {
                 task = iced::window::latest()
                     .then(move |id| id.map_or_else(Task::none, |id| c.into_task(id)))
+            }
+            Msg::AppAbout(event) => {
+                self.menu = false;
+                return (event.update(&mut self.about_open), done);
             }
             Msg::Menu => self.menu = !self.menu,
             Msg::Twelve => {

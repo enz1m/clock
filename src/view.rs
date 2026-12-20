@@ -108,6 +108,9 @@ fn field<'a>(a: &Clock) -> El<'a> {
         .into()
 }
 pub fn root(a: &Clock) -> El<'_> {
+    crate::about::INFO.host(a.about_open, main_view(a), Msg::AppAbout)
+}
+fn main_view(a: &Clock) -> El<'_> {
     enz_app_shell(move || body(a))
         .layout(ShellLayout::TitlebarContent)
         .tokens(
@@ -143,6 +146,9 @@ pub fn root(a: &Clock) -> El<'_> {
                     tr("Keyboard shortcuts"),
                     Msg::Help,
                 ),
+                crate::about::INFO.action(Msg::AppAbout(
+                    enzui_widgets::about_dialog::AboutAction::Show,
+                )),
             ];
             enz_title_bar()
                 .title(tr("Clock"))
