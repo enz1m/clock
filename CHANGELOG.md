@@ -1,3 +1,7 @@
+## 0.5.7 — 2026-12-20
+
+- Add headless Assistant support to list and cancel countdown timers.
+
 # Clock changes
 
 ## 0.5.6
