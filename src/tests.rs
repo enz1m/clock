@@ -219,13 +219,13 @@ fn invalid_state_never_reaches_a_dial() {
 
 #[test]
 fn alarms_are_edited_and_the_timer_is_handed_to_the_desktop() {
-    use crate::alarms::{Alarm, AlarmMsg, Command, Event, TAB};
+    use crate::alarms::{Alarm, AlarmMsg, Command, Event, Held, TAB};
     let mut c = fixture(true);
     assert!(!c.tabs().contains(&TAB));
     let (commands, mut sent) = tokio::sync::mpsc::unbounded_channel();
     let desktop = |event| Msg::Alarm(AlarmMsg::Desktop(event));
     send(&mut c, desktop(Event::Connected(commands)), 0);
-    send(&mut c, desktop(Event::List(Vec::new(), false)), 0);
+    send(&mut c, desktop(Event::List(Vec::new(), false, None)), 0);
     click(&mut c, "clock-sections-alarms", 0);
     click(&mut c, "add-alarm", 0);
     for day in 0..5 {
@@ -250,6 +250,7 @@ fn alarms_are_edited_and_the_timer_is_handed_to_the_desktop() {
     let list = Event::List(
         vec![(alarm.clone(), sample(60000).utc.as_millisecond(), false)],
         true,
+        None,
     );
     send(&mut c, desktop(list), 0);
     click(&mut c, "alarm-on-1", 0);
@@ -263,7 +264,22 @@ fn alarms_are_edited_and_the_timer_is_handed_to_the_desktop() {
     assert!(matches!(sent.try_recv(), Ok(Command::Timer(600_000))));
     c.hand_over_timer(sample(5000));
     assert!(c.alarms.rings_timer() && sent.try_recv().is_err());
+
+    let held = |left, after| desktop(Event::List(Vec::new(), false, Some(Held { left, after })));
+    // The answer to an earlier question, then one more minute from the desktop.
+    send(&mut c, held(0, 0), 5000);
+    send(&mut c, held(654_996, 1), 5000);
+    c.hand_over_timer(sample(5000));
+    assert_eq!(c.timer.duration, 660_000);
+    assert_eq!(c.timer.remaining(5000), 654_996);
+    assert!(sent.try_recv().is_err());
     click(&mut c, "primary", 6000);
     c.hand_over_timer(sample(6000));
     assert!(matches!(sent.try_recv(), Ok(Command::Timer(0))));
+    click(&mut c, "primary", 7000);
+    c.hand_over_timer(sample(7000));
+    send(&mut c, held(0, 3), 8000);
+    c.hand_over_timer(sample(8000));
+    assert_eq!(c.timer.phase, Phase::Ready);
+    assert!(matches!(sent.try_recv(), Ok(Command::Timer(_))) && sent.try_recv().is_err());
 }

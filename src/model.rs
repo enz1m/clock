@@ -128,6 +128,22 @@ impl Timer {
     pub fn reset(&mut self) {
         *self = Self::new(self.duration)
     }
+    /// Runs with `left` to go. More time than there was makes the timer longer.
+    pub fn set_remaining(&mut self, left: u64, t: u64) {
+        let elapsed = if self.phase == Phase::Running {
+            self.elapsed.read(t)
+        } else {
+            self.duration.saturating_sub(left)
+        };
+        // Durations are whole seconds.
+        let whole = (elapsed + left + 500) / 1000 * 1000;
+        self.duration = self.duration.max(whole).min(MAX_MS);
+        self.elapsed = Counter {
+            base: self.duration.saturating_sub(left),
+            since: Some(t),
+        };
+        self.phase = Phase::Running;
+    }
     pub fn add_minute(&mut self) {
         if matches!(self.phase, Phase::Running | Phase::Paused) && self.duration <= MAX_MS - 60_000
         {

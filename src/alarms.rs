@@ -2,7 +2,7 @@
 use crate::{
     app::{Clock, Msg, Sheet, focus},
     i18n::tr,
-    model::{Phase, Sample},
+    model::{Phase, Sample, fields},
 };
 use enzui_core::time_of_day::{HourCycle, TimeFormat, TimeOfDay};
 use enzui_widgets::time_field::TimeFieldEvent;
@@ -20,6 +20,8 @@ const PATH: &str = "/dev/enzim/Alarms1";
 pub const TAB: usize = 3;
 pub const MAX_ALARMS: usize = 64;
 const MAX_LABEL: usize = 64;
+/// How far the desktop's timer may be from this one before it was changed there.
+const DRIFT: u64 = 1500;
 /// Sounds the desktop knows, and their names.
 pub const SOUNDS: [(&str, &str); 4] = [
     ("alarm", "Alarm"),
@@ -50,10 +52,16 @@ pub type Listed = (Alarm, i64, bool);
 #[derive(Clone, Debug)]
 pub enum Event {
     Connected(mpsc::UnboundedSender<Command>),
-    List(Vec<Listed>, bool),
+    List(Vec<Listed>, bool, Option<Held>),
     /// This desktop does not ring alarms.
     Unavailable,
     Failed,
+}
+/// The milliseconds left on the desktop's timer, once it knew of so many of ours.
+#[derive(Clone, Copy, Debug)]
+pub struct Held {
+    pub left: u64,
+    pub after: u32,
 }
 #[derive(Debug)]
 pub enum Command {
@@ -91,12 +99,23 @@ pub struct Alarms {
     pub draft: Option<Draft>,
     /// The end of the timer that the desktop will ring.
     handed: Option<u64>,
+    /// How many times a timer was handed over.
+    sent: u32,
+    /// The desktop has been heard from since Clock started.
+    known: bool,
     commands: Option<mpsc::UnboundedSender<Command>>,
 }
 impl Alarms {
     fn send(&self, command: Command) {
         if let Some(commands) = &self.commands {
             let _ = commands.send(command);
+        }
+    }
+    fn hand_over(&mut self, left: u64) {
+        if let Some(commands) = &self.commands
+            && commands.send(Command::Timer(left)).is_ok()
+        {
+            self.sent += 1;
         }
     }
     pub fn any_on(&self) -> bool {
@@ -120,13 +139,18 @@ async fn follow(output: &mut Sender<Event>) -> zbus::Result<()> {
     let mut changes = proxy.receive_signal("Changed").await?;
     let mut present = bus.name_has_owner(SERVICE.try_into()?).await?;
     let (sender, mut commands) = mpsc::unbounded_channel();
+    let mut after = 0;
     let _ = output.send(Event::Connected(sender)).await;
     loop {
         let event = if !present {
             Event::Unavailable
         } else {
             match proxy.call::<_, _, (Vec<Listed>, bool)>("List", &()).await {
-                Ok((alarms, muted)) => Event::List(alarms, muted),
+                Ok((alarms, muted)) => {
+                    // An older desktop does not tell.
+                    let left = proxy.call::<_, _, u64>("Timer", &()).await.ok();
+                    Event::List(alarms, muted, left.map(|left| Held { left, after }))
+                }
                 Err(_) => Event::Unavailable,
             }
         };
@@ -141,7 +165,10 @@ async fn follow(output: &mut Sender<Event>) -> zbus::Result<()> {
                     Command::Refresh => Ok(()),
                     Command::Set(alarm) => proxy.call::<_, _, u32>("Set", &(alarm,)).await.map(drop),
                     Command::Remove(id) => proxy.call("Remove", &(id,)).await,
-                    Command::Timer(left) => proxy.call("SetTimer", &(left,)).await,
+                    Command::Timer(left) => {
+                        after += 1;
+                        proxy.call("SetTimer", &(left,)).await
+                    }
                     Command::Preview(sound) => proxy.call("Preview", &(sound,)).await,
                 };
                 if result.is_err() {
@@ -199,7 +226,7 @@ impl Clock {
                 let end = now.ms.saturating_add(self.timer.remaining(now.ms));
                 if self.alarms.handed != Some(end) {
                     self.alarms.handed = Some(end);
-                    self.alarms.send(Command::Timer(end - now.ms));
+                    self.alarms.hand_over(end - now.ms);
                 }
             }
             // It may still be ringing.
@@ -208,10 +235,39 @@ impl Clock {
             }
             Phase::Ready | Phase::Paused => {
                 if self.alarms.handed.take().is_some() {
-                    self.alarms.send(Command::Timer(0));
+                    self.alarms.hand_over(0);
                 }
             }
         }
+    }
+    /// Follows a timer that was stopped or given more time on the desktop.
+    fn follow_timer(&mut self, held: Held, now: Sample) {
+        let known = std::mem::replace(&mut self.alarms.known, true);
+        let ours = self.alarms.handed.is_some() || !known;
+        if held.after != self.alarms.sent || !ours {
+            return;
+        }
+        let remaining = self.timer.remaining(now.ms);
+        match self.timer.phase {
+            Phase::Running if held.left == 0 => {
+                // Both end at the same time, and this one does so by itself.
+                if remaining <= DRIFT {
+                    return;
+                }
+                self.timer.reset();
+                self.alarms.handed = None;
+            }
+            Phase::Running | Phase::Done if held.left > 0 => {
+                if self.timer.phase == Phase::Done || remaining.abs_diff(held.left) > DRIFT {
+                    self.timer.set_remaining(held.left, now.ms);
+                }
+                self.alarms.handed = Some(now.ms + self.timer.remaining(now.ms));
+            }
+            _ => return,
+        }
+        self.draft = fields(self.timer.duration);
+        self.flash = None;
+        self.save();
     }
     fn edit_alarm(&mut self, alarm: Alarm) -> Task<Msg> {
         self.alarms.failed = false;
@@ -233,14 +289,18 @@ impl Clock {
         let format = self.time_format();
         match msg {
             AlarmMsg::Desktop(Event::Connected(commands)) => self.alarms.commands = Some(commands),
-            AlarmMsg::Desktop(Event::List(mut list, muted)) => {
+            AlarmMsg::Desktop(Event::List(mut list, muted, held)) => {
                 list.sort_by_key(|(alarm, _, _)| (alarm.hour, alarm.minute, alarm.id));
                 self.alarms.list = Some(list);
                 self.alarms.muted = muted;
+                if let Some(held) = held {
+                    self.follow_timer(held, self.now);
+                }
             }
             AlarmMsg::Desktop(Event::Unavailable) => {
                 self.alarms.list = None;
                 self.alarms.handed = None;
+                self.alarms.known = true;
                 if self.tab == TAB {
                     self.tab = 0;
                     self.sheet = Sheet::Main;
