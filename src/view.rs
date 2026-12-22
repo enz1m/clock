@@ -384,7 +384,7 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
             let button = |glyph, what: &str, cmd, key: &str, enabled| {
                 enz_toolbar_icon(glyph, cmd)
                     .aria_label(format!("{what} {city}"))
-                    .tooltip(format!("{what} {city}"))
+                    .tooltip("")
                     .enabled(enabled)
                     .id(Id::from(format!("{key}-{n}")))
                     .into_element()
