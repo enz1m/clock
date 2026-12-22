@@ -429,3 +429,54 @@ fn timer_deadline_independent_of_views_and_clock_jumps() {
     ui.draw(&c.theme());
     assert!(ui.find(Id::new("finished-banner")).is_ok());
 }
+
+#[test]
+fn alarms_are_edited_and_the_timer_is_handed_to_the_desktop() {
+    use crate::alarms::{Alarm, AlarmMsg, Command, Event, TAB};
+    let mut c = fixture(true);
+    assert!(!c.tabs().contains(&TAB));
+    let (commands, mut sent) = tokio::sync::mpsc::unbounded_channel();
+    let desktop = |event| Msg::Alarm(AlarmMsg::Desktop(event));
+    send(&mut c, desktop(Event::Connected(commands)), 0);
+    send(&mut c, desktop(Event::List(Vec::new(), false)), 0);
+    click(&mut c, "clock-sections-alarms", 0);
+    click(&mut c, "add-alarm", 0);
+    for day in 0..5 {
+        click(&mut c, &format!("alarm-day-{day}"), 0);
+    }
+    send(&mut c, Msg::Alarm(AlarmMsg::Label("Work".into())), 0);
+    click(&mut c, "save-alarm", 0);
+    let mut alarm = Alarm {
+        id: 0,
+        hour: 7,
+        minute: 0,
+        days: 0b001_1111,
+        label: "Work".into(),
+        sound: "alarm".into(),
+        enabled: true,
+    };
+    assert!(matches!(sent.try_recv(), Ok(Command::Set(set)) if set == alarm));
+    assert!(matches!(sent.try_recv(), Ok(Command::Preview(""))));
+    assert_eq!(c.sheet, Sheet::Main);
+
+    alarm.id = 1;
+    let list = Event::List(
+        vec![(alarm.clone(), sample(60000).utc.as_millisecond(), false)],
+        true,
+    );
+    send(&mut c, desktop(list), 0);
+    click(&mut c, "alarm-on-1", 0);
+    alarm.enabled = false;
+    assert!(matches!(sent.try_recv(), Ok(Command::Set(set)) if set == alarm));
+
+    send(&mut c, Msg::Tab(2), 0);
+    click(&mut c, "preset-10", 0);
+    click(&mut c, "primary", 0);
+    c.hand_over_timer(sample(0));
+    assert!(matches!(sent.try_recv(), Ok(Command::Timer(600_000))));
+    c.hand_over_timer(sample(5000));
+    assert!(c.alarms.rings_timer() && sent.try_recv().is_err());
+    click(&mut c, "primary", 6000);
+    c.hand_over_timer(sample(6000));
+    assert!(matches!(sent.try_recv(), Ok(Command::Timer(0))));
+}

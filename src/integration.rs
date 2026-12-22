@@ -180,6 +180,9 @@ pub(crate) struct Local {
 }
 
 impl Local {
+    pub(crate) fn enabled(&self) -> bool {
+        self.enabled
+    }
     fn discover(&mut self) {
         if !cfg!(test)
             && self.enabled

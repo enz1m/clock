@@ -1,6 +1,8 @@
 #![forbid(unsafe_code)]
 mod about;
 mod activity;
+mod alarm_view;
+mod alarms;
 mod app;
 mod dial;
 mod i18n;

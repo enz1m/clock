@@ -24,12 +24,12 @@ use enzui_widgets::{
 use iced::advanced::widget::Id;
 use iced::widget::{Space, canvas, column, container, row, rule, stack, text};
 use iced::{Alignment, Element, Fill, Font, Length, font};
-type El<'a> = Element<'a, Msg>;
+pub(crate) type El<'a> = Element<'a, Msg>;
 /// A text size of this app at the desktop text size.
-fn px(size: f32) -> f32 {
+pub(crate) fn px(size: f32) -> f32 {
     enzui_theme::text_scale::effective().apply_px(size)
 }
-fn title<'a>(s: impl Into<String>, size: f32) -> El<'a> {
+pub(crate) fn title<'a>(s: impl Into<String>, size: f32) -> El<'a> {
     text(s.into())
         .size(px(size))
         .font(Font {
@@ -40,7 +40,7 @@ fn title<'a>(s: impl Into<String>, size: f32) -> El<'a> {
         .ellipsis(text::Ellipsis::End)
         .into()
 }
-fn sub<'a>(s: impl Into<String>) -> El<'a> {
+pub(crate) fn sub<'a>(s: impl Into<String>) -> El<'a> {
     text(s.into())
         .size(px(12.))
         .style(|t| text::Style {
@@ -48,7 +48,7 @@ fn sub<'a>(s: impl Into<String>) -> El<'a> {
         })
         .into()
 }
-fn digits<'a>(s: impl Into<String>, size: f32) -> El<'a> {
+pub(crate) fn digits<'a>(s: impl Into<String>, size: f32) -> El<'a> {
     text(s.into())
         .size(size)
         .wrapping(text::Wrapping::None)
@@ -67,7 +67,7 @@ fn bar<'a>(s: impl Into<String>, id: &'static str, msg: Msg, primary: bool) -> E
         .kind(if primary { Kind::Accent } else { Kind::Primary })
         .into_element()
 }
-fn link<'a>(s: impl Into<String>, id: &'static str, msg: Msg) -> El<'a> {
+pub(crate) fn link<'a>(s: impl Into<String>, id: &'static str, msg: Msg) -> El<'a> {
     enz_button(s.into(), msg)
         .kind(Kind::Ghost)
         .size(ButtonSize::Lg)
@@ -90,23 +90,30 @@ fn field<'a>(a: &Clock) -> El<'a> {
         ("world", tr("World"), "globe"),
         ("stopwatch", tr("Stopwatch"), "timer"),
         ("timer", tr("Timer"), "hourglass"),
+        ("alarms", tr("Alarms"), "alarm-clock"),
     ];
-    let pages = entries
+    let tabs = a.tabs();
+    let pages = tabs
         .iter()
+        .map(|&tab| &entries[tab])
         .map(|(id, label, icon)| {
             let p = SwitcherPage::new(*id, label.clone());
-            if a.window.width >= 386. {
+            if a.window.width >= if tabs.len() > 3 { 500. } else { 386. } {
                 p.with_icon(*icon)
             } else {
                 p
             }
         })
         .collect();
-    let sw = enz_view_switcher(pages, a.tab, Msg::Tab)
-        .tab_id_prefix("clock-sections")
-        .size(TextFieldSize::Sm)
-        .stretch(true)
-        .aria_label(tr("Clock view"));
+    let sw = enz_view_switcher(
+        pages,
+        tabs.iter().position(|tab| *tab == a.tab).unwrap_or(0),
+        |index| Msg::Tab(tabs[index]),
+    )
+    .tab_id_prefix("clock-sections")
+    .size(TextFieldSize::Sm)
+    .stretch(true)
+    .aria_label(tr("Clock view"));
     container(container(sw).width(Length::Fill.max(552.)))
         .padding([0, 9])
         .center_x(Fill)
@@ -190,10 +197,12 @@ fn body(a: &Clock) -> El<'_> {
     let main = match a.sheet {
         Sheet::Search => picker(a),
         Sheet::Edit => cities(a, true),
-        Sheet::Help => help(),
+        Sheet::Help => help(a),
+        Sheet::Alarm => crate::alarm_view::editor(a),
         Sheet::Main => match a.tab {
             0 => world(a),
             1 => watch(a),
+            crate::alarms::TAB => crate::alarm_view::page(a),
             _ => timer(a),
         },
     };
@@ -283,13 +292,13 @@ fn world(a: &Clock) -> El<'_> {
     }
 }
 // Keep actions outside the native scrollbar’s reveal band.
-fn scroll_region<'a>(id: &'static str, child: impl Into<El<'a>>, right: f32) -> El<'a> {
+pub(crate) fn scroll_region<'a>(id: &'static str, child: impl Into<El<'a>>, right: f32) -> El<'a> {
     enz_scroll_view(child)
         .id(Id::new(id))
         .insets(0., right, 0., 0.)
         .into_element()
 }
-fn scrollbar() -> enzui_theme::ScrollbarTokens {
+pub(crate) fn scrollbar() -> enzui_theme::ScrollbarTokens {
     enzui_theme::text_defaults::scrollbar().normalized()
 }
 fn done_footer<'a>(content: impl Into<El<'a>>) -> El<'a> {
@@ -786,6 +795,7 @@ fn timer(a: &Clock) -> El<'_> {
     };
     let state = match a.timer.phase {
         Phase::Ready => tr("Timer"),
+        Phase::Running if a.alarms.rings_timer() => tr("Running"),
         Phase::Running => tr("Close to minimize"),
         Phase::Paused => tr("Paused"),
         Phase::Done => tr("Time’s up"),
@@ -901,11 +911,13 @@ fn timer(a: &Clock) -> El<'_> {
 }
 // The framework's bare shortcuts surface supplies its own focusable close action.
 pub(crate) const HELP_DONE: &str = "enzui-shortcuts-dialog-close";
-fn help<'a>() -> El<'a> {
+fn help(a: &Clock) -> El<'_> {
+    let names = [tr("World"), tr("Stopwatch"), tr("Timer"), tr("Alarms")];
+    let pages = ["Ctrl+1", "Ctrl+2", "Ctrl+3", "Ctrl+4"]
+        .into_iter()
+        .zip(a.tabs())
+        .map(|(key, tab)| (tr("Navigation"), key, names[*tab].clone()));
     let entries = [
-        (tr("Navigation"), "Ctrl+1", tr("World")),
-        (tr("Navigation"), "Ctrl+2", tr("Stopwatch")),
-        (tr("Navigation"), "Ctrl+3", tr("Timer")),
         (tr("Navigation"), "Ctrl+N or Ctrl+F", tr("Add a city")),
         (tr("Stopwatch & timer"), "Space", tr("Start or pause")),
         (tr("Stopwatch & timer"), "L", tr("Mark a stopwatch lap")),
@@ -914,9 +926,11 @@ fn help<'a>() -> El<'a> {
         (tr("Window"), "Esc", tr("Go back")),
         (tr("Window"), "Ctrl+Q", tr("Close / minimize")),
     ]
-    .into_iter()
-    .map(|(section, key, label)| ShortcutEntry::new(section, key, label))
-    .collect();
+    .into_iter();
+    let entries = pages
+        .chain(entries)
+        .map(|(section, key, label)| ShortcutEntry::new(section, key, label))
+        .collect();
     let dialog = enz_shortcuts_dialog(true, entries)
         .title(tr("Keyboard shortcuts"))
         .close_label(tr("Done"))

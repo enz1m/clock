@@ -124,6 +124,29 @@ pub(crate) fn tr(source: &str) -> String {
         "Clock: local prerequisites only (metadata; no handshake)." => {
             "clock-cli-local-prerequisites"
         }
+        "Alarms" => "clock-alarms",
+        "Add an alarm" => "clock-add-alarm",
+        "New alarm" => "clock-new-alarm",
+        "Edit alarm" => "clock-edit-alarm",
+        "Delete alarm" => "clock-delete-alarm",
+        "No alarms" => "clock-no-alarms",
+        "Add one to be woken up or reminded." => "clock-add-alarm-hint",
+        "Alarms ring while you’re signed in and the computer is awake." => "clock-alarms-awake",
+        "Sound is muted, so you won’t hear alarms." => "clock-alarms-muted",
+        "The change could not be saved. Try again." => "clock-alarm-not-saved",
+        "Once" => "clock-once",
+        "Every day" => "clock-every-day",
+        "Weekdays" => "clock-weekdays",
+        "Weekends" => "clock-weekends",
+        "Repeats" => "clock-repeats",
+        "Time" => "clock-time",
+        "Label" => "clock-label",
+        "Sound" => "clock-sound",
+        "Save" => "clock-save",
+        "Alarm" => "clock-alarm",
+        "Ringtone" => "clock-ringtone",
+        "Bell" => "clock-bell",
+        "Chime" => "clock-chime",
         "Expected 1 to 359999 whole seconds." => "clock-center-invalid-seconds",
         "Finish or reset the current timer in Clock first." => "clock-center-busy",
         "Timer identity unavailable." => "clock-center-identity-unavailable",
@@ -164,6 +187,51 @@ pub(crate) fn ends(time: &str) -> String {
         "clock-ends-at",
         &localization::Arguments::from_iter([("time", time)]),
     )
+}
+
+pub(crate) fn snoozed_until(time: &str) -> String {
+    with(
+        "clock-snoozed-until",
+        &localization::Arguments::from_iter([("time", time)]),
+    )
+}
+
+pub(crate) fn time_example(time: &str) -> String {
+    with(
+        "clock-time-example",
+        &localization::Arguments::from_iter([("time", time)]),
+    )
+}
+
+pub(crate) struct Day {
+    /// Counts from Monday.
+    pub index: usize,
+    pub name: String,
+    pub short: String,
+    pub narrow: String,
+}
+
+/// The days of the week from the first one of the user's region.
+pub(crate) fn weekdays() -> [Day; 7] {
+    use enzui_core::{
+        calendar_semantics::CalendarLabels, civil_date::Weekday,
+        localization::LocalizedCalendarLabels,
+    };
+    current().scope(|| {
+        let first = localization::current()
+            .locale_for(localization::LocaleCategory::Time)
+            .first_weekday()
+            .unwrap_or(Weekday::Monday);
+        std::array::from_fn(|n| {
+            let day = Weekday::from_index(first.index() + n);
+            Day {
+                index: day.index(),
+                name: LocalizedCalendarLabels.weekday_name(day),
+                short: LocalizedCalendarLabels.weekday_short(day),
+                narrow: LocalizedCalendarLabels.weekday_narrow(day),
+            }
+        })
+    })
 }
 
 pub(crate) fn next_lap(number: usize) -> String {

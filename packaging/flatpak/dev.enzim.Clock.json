@@ -13,6 +13,7 @@
     "--filesystem=xdg-run/enzui:ro",
     "--filesystem=~/.local/state/enzui/apps/dev.enzim.Clock.credential.json:ro",
     "--talk-name=org.a11y.Bus",
+    "--talk-name=dev.enzim.Alarms1",
     "--device=dri",
     "--filesystem=xdg-run/enzui-activity:ro"
   ],

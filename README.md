@@ -14,7 +14,9 @@ With the [enzim Apps remote](https://flatpak.enzim.dev/) configured, run `flatpa
 
 Cities, preferences and timer state stay on this computer. The desktop can display an active timer and send a notification when it ends.
 
-Closing the window during a countdown minimizes it. Pause or reset the timer before quitting. Elapsed time includes sleep. A sleeping computer stays asleep and delivers any overdue alert on resume. A stopped process cannot send alerts. Running timers account for elapsed time when you reopen Clock. Clock has no scheduled alarms.
+On enzimOS the desktop keeps the alarms and the running timer and rings them, also while Clock is closed. They ring while you are signed in and the computer is awake. One that came due during sleep rings if it is at most 10 minutes late and is shown as missed otherwise. A ringing alarm can be snoozed for 10 minutes and stops by itself after 10.
+
+Other desktops have no Alarms page. There, closing the window during a countdown minimizes it, and a stopped Clock cannot send alerts. Elapsed time includes sleep, and running timers account for it when you reopen Clock.
 
 ## Build and run
 

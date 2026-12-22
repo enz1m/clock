@@ -17,6 +17,7 @@ pub enum Sheet {
     Edit,
     Search,
     Help,
+    Alarm,
 }
 
 #[derive(Clone, Debug)]
@@ -55,6 +56,7 @@ pub enum Msg {
     Reset,
     Minute,
     Key(Key, bool),
+    Alarm(crate::alarms::AlarmMsg),
 }
 pub struct Clock {
     pub themes: ThemeIntegration,
@@ -76,12 +78,13 @@ pub struct Clock {
     pub warn: Option<String>,
     pub store_warning: bool,
     pub flash: Option<u64>,
+    pub alarms: crate::alarms::Alarms,
     pub(crate) local_services: crate::integration::Local,
     pub(crate) desktop: SingleInstance,
     store: Option<Store>,
     next_local_sync: u64,
 }
-fn focus(id: &'static str) -> Task<Msg> {
+pub(crate) fn focus(id: &'static str) -> Task<Msg> {
     iced::advanced::widget::operate(enzui_core::focus::focus_and_reveal_id(
         iced::advanced::widget::Id::new(id),
     ))
@@ -197,6 +200,7 @@ impl Clock {
         (
             Self {
                 themes,
+                alarms: Default::default(),
                 local_services: Default::default(),
                 window: DEFAULT_SIZE,
                 desktop,
@@ -267,6 +271,11 @@ impl Clock {
             self.desktop.subscription(|_| Msg::Activate),
             iced::event::listen_with(events),
             crate::wake::ticks(self.cadence(), self.deadline()),
+            if self.local_services.enabled() {
+                crate::alarms::subscription(self)
+            } else {
+                Subscription::none()
+            },
         ])
     }
     pub fn snapshot(&self) -> Saved {
@@ -294,8 +303,11 @@ impl Clock {
         }
     }
     pub fn update(&mut self, msg: Msg) -> Task<Msg> {
-        let (task, alert) = self.dispatch(msg, Sample::now());
-        if alert {
+        let now = Sample::now();
+        let rings = self.alarms.rings_timer();
+        let (task, alert) = self.dispatch(msg, now);
+        self.hand_over_timer(now);
+        if alert && !rings {
             Task::batch([task, notify()])
         } else {
             task
@@ -353,7 +365,7 @@ impl Clock {
             Msg::Resize(s) => self.window = s,
             Msg::Theme(e) => task = self.themes.update(*e).map(|e| Msg::Theme(Box::new(e))),
             Msg::Window(WindowCommand::Close) | Msg::Close
-                if self.timer.phase == Phase::Running =>
+                if self.timer.phase == Phase::Running && !self.alarms.rings_timer() =>
             {
                 self.save();
                 task = iced::window::latest()
@@ -386,7 +398,8 @@ impl Clock {
                 self.sheet = Sheet::Help;
                 task = focus(crate::view::HELP_DONE)
             }
-            Msg::Tab(tab) if tab < 3 => {
+            Msg::Alarm(msg) => task = self.alarm(msg),
+            Msg::Tab(tab) if self.tabs().contains(&tab) => {
                 self.tab = tab;
                 self.sheet = Sheet::Main;
                 self.warn = if tab == 2 && self.timer.phase == Phase::Ready {
@@ -396,6 +409,7 @@ impl Clock {
                 };
                 self.flash = None
             }
+            Msg::Back if self.sheet == Sheet::Alarm => task = self.close_alarm(),
             Msg::Back => {
                 self.sheet = Sheet::Main;
                 self.warn = if self.tab == 2 && self.timer.phase == Phase::Ready {
@@ -403,7 +417,11 @@ impl Clock {
                 } else {
                     None
                 };
-                task = focus(if self.tab == 0 { "add-city" } else { "primary" })
+                task = focus(match self.tab {
+                    0 => "add-city",
+                    crate::alarms::TAB => "add-alarm",
+                    _ => "primary",
+                })
             }
             Msg::Edit if self.tab == 0 => {
                 self.sheet = Sheet::Edit;
@@ -536,9 +554,10 @@ impl Clock {
         }
         if ctrl {
             return match k {
-                Key::Character("1") => Some(Msg::Tab(0)),
-                Key::Character("2") => Some(Msg::Tab(1)),
-                Key::Character("3") => Some(Msg::Tab(2)),
+                Key::Character(key @ ("1" | "2" | "3" | "4")) => {
+                    let index = usize::from(key.as_bytes()[0] - b'1');
+                    self.tabs().get(index).copied().map(Msg::Tab)
+                }
                 Key::Character("n" | "f") => Some(Msg::Search),
                 Key::Character("/") => Some(Msg::Help),
                 Key::Character("q") => Some(Msg::Close),
