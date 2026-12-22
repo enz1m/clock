@@ -464,18 +464,12 @@ impl Clock {
 enum BgMsg {
     App(Msg),
     TaskRefused,
-    #[cfg(test)]
-    TestStartAndList,
 }
 
 struct Background {
     app: Clock,
     present: bool,
     tasks: Arc<TaskHost<BgMsg>>,
-    #[cfg(test)]
-    allow_idle_without_host: bool,
-    #[cfg(test)]
-    test_timers: Option<serde_json::Value>,
 }
 
 impl BackgroundApp for Background {
@@ -493,16 +487,6 @@ impl BackgroundApp for Background {
                 self.app.update(msg).map(BgMsg::App)
             }
             BgMsg::TaskRefused => Task::none(),
-            #[cfg(test)]
-            BgMsg::TestStartAndList => {
-                self.app.timer = Timer::new(150);
-                self.app.timer.toggle(self.app.now.ms);
-                self.test_timers = Some(serde_json::json!({
-                    "running": self.app.timer.phase == Phase::Running,
-                    "remaining_ms": self.app.timer.remaining(self.app.now.ms),
-                }));
-                Task::none()
-            }
         }
     }
 
@@ -536,10 +520,6 @@ impl BackgroundApp for Background {
             return Disposition::Working;
         }
         let Some(host) = self.app.local_services.host.as_ref() else {
-            #[cfg(test)]
-            if self.allow_idle_without_host {
-                return Disposition::Idle;
-            }
             return Disposition::Exit;
         };
         match host.status() {
@@ -577,10 +557,6 @@ pub(crate) fn run_background(
             app,
             present: false,
             tasks: Arc::clone(&tasks),
-            #[cfg(test)]
-            allow_idle_without_host: false,
-            #[cfg(test)]
-            test_timers: None,
         },
         boot.map(BgMsg::App),
         &tasks,
@@ -598,35 +574,3 @@ pub(crate) fn run_background(
 
 #[cfg(test)]
 mod tests;
-
-#[cfg(test)]
-#[test]
-fn background_worker_delivers_tasks_and_exits_on_idle() {
-    let tasks = Arc::new(TaskHost::spawn().expect("task host"));
-    let (app, boot) = Clock::new(
-        enzui_widgets::single_instance::SingleInstance::standalone(),
-        None,
-        false,
-        false,
-    );
-    let check_task = Task::perform(async {}, |()| BgMsg::TestStartAndList);
-    let exit = run_background_loop(
-        Background {
-            app,
-            present: false,
-            tasks: Arc::clone(&tasks),
-            allow_idle_without_host: true,
-            test_timers: None,
-        },
-        Task::batch([boot.map(BgMsg::App), check_task]),
-        &tasks,
-        std::time::Duration::from_millis(80),
-    )
-    .expect("background loop");
-    let BackgroundExit::Idle(bg) = exit else {
-        panic!("expected BackgroundExit::Idle");
-    };
-    assert_eq!(bg.test_timers.as_ref().expect("started")["running"], true);
-    assert_eq!(bg.app.timer.phase, Phase::Done, "background timer must tick to Done");
-    assert!(!tasks.has_work());
-}

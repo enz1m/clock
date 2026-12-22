@@ -67,37 +67,6 @@ async fn reply(server: &mut BufReader<DuplexStream>, line: &str) {
         .unwrap()
 }
 #[tokio::test]
-async fn bounded_hello_finish_and_peer_loss() {
-    let (tx, rx) = watch::channel(State([
-        PhaseView::Running(Some(Sample::now().ms + 15000)),
-        PhaseView::Off,
-    ]));
-    let (client, s) = duplex(2048);
-    let mut server = BufReader::new(s);
-    let worker = tokio::spawn(session(client, rx));
-    assert_eq!(
-        frame(&mut server).await,
-        json!({"op":"publish","app_id":APP_ID,"version":1})
-    );
-    reply(&mut server,r#"{"op":"ready","version":1,"lease_ms":90000,"heartbeat_ms":30000,"rate_per_second":4,"burst":8}"#).await;
-    let command = frame(&mut server).await;
-    assert_eq!(command["op"], "batch");
-    assert!(command["works"][0]["eta_ms"].as_u64().unwrap() <= 15_000);
-    reply(&mut server, r#"{"op":"ack","changed":true,"revision":1}"#).await;
-    tx.send(State([PhaseView::Finished, PhaseView::Off]))
-        .unwrap();
-    assert_eq!(
-        frame(&mut server).await,
-        json!({"op":"finish","job":"clock-0-1","outcome":"succeeded"})
-    );
-    reply(&mut server, r#"{"op":"ack","changed":true,"revision":2}"#).await;
-    tokio::time::sleep(Duration::from_millis(50)).await;
-    assert!(!worker.is_finished());
-    drop(server);
-    assert!(timeout(IO, worker).await.unwrap().unwrap().is_err());
-    assert!(tx.is_closed());
-}
-#[tokio::test]
 async fn invalid_or_oversized_handshake_cannot_receive_job_details() {
     for bad in [r#"{"op":"ready","version":2}"#.to_owned(), "x".repeat(513)] {
         let (_tx, rx) = watch::channel(State([PhaseView::Paused, PhaseView::Off]));

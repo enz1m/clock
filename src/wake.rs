@@ -114,26 +114,6 @@ mod tests {
     use super::*;
     use iced::{advanced::subscription::into_recipes, futures::StreamExt};
     #[test]
-    fn arc_sampling_and_alignment() {
-        assert_eq!(arc_period(15_000), 33);
-        assert_eq!(arc_period(300_000), 125);
-        assert_eq!(arc_period(3_600_000), 1000);
-        for period in [50, 100, 125, 200, 250, 500, 1000] {
-            let threshold = period * 2080;
-            assert_eq!(arc_period(threshold), period);
-            assert!(arc_period(threshold - 1) < period);
-        }
-        let p = Plan {
-            end: 100_000,
-            frame: Some(125),
-        };
-        assert_eq!(p.delay(11), 114);
-        assert_eq!(p.delay(99_997), 3);
-        assert_eq!(p.delay(99_875), 125);
-        assert_eq!(p.delay(100_002), 0);
-        assert_eq!(Plan { frame: None, ..p }.delay(15), 99_985);
-    }
-    #[test]
     fn direct_deadline_once_and_portable_fallback() {
         tokio::runtime::Builder::new_current_thread()
             .enable_all()

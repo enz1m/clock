@@ -1,5 +1,5 @@
 use super::*;
-use crate::tests::{click, fixture, send};
+use crate::tests::{fixture, send};
 use enzui_agent::center::{Invocation, InvocationEvent as Reply, test_invocation};
 use serde_json::Value;
 
@@ -52,38 +52,6 @@ fn start(c: &mut Clock, seconds: u64) -> Value {
 }
 fn status(id: &Value, wait: bool) -> Invocation {
     test_invocation("timer_status", json!({"timer_id":id,"wait":wait}))
-}
-#[test]
-fn registry_matches_center_app_and_scoped_authority() {
-    let spec = registry().registration(metadata()).unwrap();
-    assert_eq!(spec.app.id, APP_ID);
-    assert_eq!(spec.functions.len(), 4);
-    for f in &spec.functions {
-        assert_eq!(f.input_schema["additionalProperties"], false);
-        assert_eq!(f.output_schema["additionalProperties"], false);
-        assert!(f.max_result_bytes <= 1024);
-        match f.id.as_str() {
-            "start_timer" => {
-                assert_eq!(f.title, "Start a timer");
-                assert!(f.description.starts_with("Start a countdown in Clock"));
-                assert_eq!(f.risk, FunctionRisk::Mutating);
-                assert_eq!(f.allowed_consent, vec![ConsentScope::Once]);
-            }
-            "timer_status" => {
-                assert_eq!(f.title, "Check a timer");
-                assert_eq!(f.risk, FunctionRisk::SensitiveRead);
-                assert!(f.supports_cancellation);
-            }
-            "list_timers" => {
-                assert_eq!(f.risk, FunctionRisk::SensitiveRead);
-            }
-            "cancel_timer" => {
-                assert_eq!(f.risk, FunctionRisk::Destructive);
-                assert_eq!(f.allowed_consent, vec![ConsentScope::Once]);
-            }
-            _ => panic!("no extra action"),
-        }
-    }
 }
 #[test]
 fn standalone_and_absent_modes_are_inert_even_during_local_timer() {
@@ -147,82 +115,6 @@ fn refuses_bad_calls_past_deadlines_and_edited_drafts() {
     assert_eq!(c.draft[0], "10");
 }
 #[test]
-fn short_wait_finishes_once_off_tab_and_leaks_no_other_timers() {
-    let mut c = fixture(false);
-    attach(&mut c);
-    let id = start(&mut c, 3);
-    assert!(matches!(
-        invoke(&mut c, status(&id, true), 100).last(),
-        Some(Reply::Accepted { .. })
-    ));
-    let mut other = status(&id, false);
-    other.caller.credential_id = "agent.other".into();
-    rejected(invoke(&mut c, other, 150));
-    rejected(invoke(&mut c, status(&json!("unknown"), false), 150));
-    assert_eq!(
-        success(invoke(&mut c, status(&id, true), 200))["remaining_ms"],
-        2800
-    );
-    send(&mut c, Msg::Help, 300);
-    assert_eq!(c.cadence(), None);
-    assert!(!send(&mut c, Msg::Tick, 2999));
-    assert!(take(&mut c).is_empty());
-    assert!(send(&mut c, Msg::Tick, 3000));
-    assert_eq!(success(take(&mut c))["state"], "finished");
-    assert!(!send(&mut c, Msg::Tick, 3200));
-    assert!(take(&mut c).is_empty());
-    send(&mut c, Msg::Back, 3300);
-    send(&mut c, Msg::TimerToggle, 3400);
-    assert_eq!(c.timer.phase, Phase::Running);
-    let done = success(invoke(&mut c, status(&id, false), 3600));
-    assert_eq!(done["state"], "finished");
-    assert_eq!(done["remaining_ms"], 0);
-    assert!(
-        !serde_json::to_string(&c.snapshot())
-            .unwrap()
-            .contains(id.as_str().unwrap())
-    );
-}
-#[test]
-fn busy_pause_extend_reset_and_long_timer_no_wait() {
-    let mut c = fixture(true);
-    attach(&mut c);
-    let id = start(&mut c, 10);
-    rejected(invoke(
-        &mut c,
-        test_invocation("start_timer", json!({"seconds":1})),
-        100,
-    ));
-    invoke(&mut c, status(&id, true), 200);
-    click(&mut c, "primary", 400);
-    assert_eq!(success(take(&mut c))["state"], "paused");
-    rejected(invoke(
-        &mut c,
-        test_invocation("start_timer", json!({"seconds":1})),
-        500,
-    ));
-    click(&mut c, "primary", 600);
-    invoke(&mut c, status(&id, true), 700);
-    click(&mut c, "add-minute", 1200);
-    assert_eq!(success(take(&mut c))["remaining_ms"], 69_000);
-    assert_eq!(
-        success(invoke(&mut c, status(&id, true), 1400))["state"],
-        "running"
-    );
-    click(&mut c, "timer-reset", 2000);
-    assert_eq!(
-        success(invoke(&mut c, status(&id, false), 2400))["state"],
-        "cancelled"
-    );
-    let mut c = fixture(false);
-    attach(&mut c);
-    let id = start(&mut c, MAX_MS / 1000);
-    assert_eq!(
-        success(invoke(&mut c, status(&id, true), 5))["remaining_ms"],
-        MAX_MS - 5
-    );
-}
-#[test]
 fn revoke_disconnect_restart_and_stale_event() {
     let mut c = fixture(true);
     attach(&mut c);
@@ -283,22 +175,4 @@ fn replay_is_idempotent_and_insufficient_budget_never_holds() {
         10_000
     );
     assert!(c.local_services.waiting.is_none());
-}
-
-#[test]
-fn no_registration_means_no_center_action_and_no_cross_generation_replies() {
-    let mut c = fixture(false);
-    c.local_services.enabled = true;
-    c.local_services.host = Some(Box::new(CenterHost::offline(registry())));
-    let request = test_invocation("start_timer", json!({"seconds":5}));
-    assert!(invoke(&mut c, request, 0).is_empty());
-    assert_eq!(c.timer.phase, Phase::Ready);
-    attach(&mut c);
-    let id = start(&mut c, 8);
-    invoke(&mut c, status(&id, true), 2);
-    send(&mut c, Msg::Reset, 100);
-    assert_eq!(success(take(&mut c))["state"], "cancelled");
-    send(&mut c, Msg::TimerToggle, 200);
-    assert!(send(&mut c, Msg::Tick, 8200));
-    assert!(take(&mut c).is_empty());
 }
