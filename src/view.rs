@@ -510,10 +510,9 @@ fn picker(a: &Clock) -> El<'_> {
         .spacing(10)
         .width(Length::Fill.max(580.))
         .height(Fill);
+    let centered = |picker| container(picker).center_x(Fill).into();
     if list.is_empty() {
-        return picker
-            .push(container(sub(tr("No matching time zones"))).center(Fill))
-            .into();
+        return centered(picker.push(container(sub(tr("No matching time zones"))).center(Fill)));
     }
     let mut rows = column![].spacing(2);
     for place in list {
@@ -543,7 +542,7 @@ fn picker(a: &Clock) -> El<'_> {
         };
         // Filtered rows must not inherit a different city's focus or press.
         let content = row![
-            column![title(&place.city, 15.), sub(&place.id)]
+            column![title(&place.city, 15.), sub(place.id.replace('_', " "))]
                 .width(Fill)
                 .spacing(1),
             cue
@@ -562,14 +561,14 @@ fn picker(a: &Clock) -> El<'_> {
                 .into_element(),
         );
     }
-    picker
-        .push(
+    centered(
+        picker.push(
             enz_scroll_view(rows)
                 .id(Id::new("places"))
                 .inset_x(gutter)
                 .into_element(),
-        )
-        .into()
+        ),
+    )
 }
 fn pulse(a: &Clock) -> f32 {
     if a.reduce() {
