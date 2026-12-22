@@ -25,9 +25,13 @@ use iced::advanced::widget::Id;
 use iced::widget::{Space, canvas, column, container, row, rule, stack, text};
 use iced::{Alignment, Element, Fill, Font, Length, font};
 type El<'a> = Element<'a, Msg>;
+/// A text size of this app at the desktop text size.
+fn px(size: f32) -> f32 {
+    enzui_theme::text_scale::effective().apply_px(size)
+}
 fn title<'a>(s: impl Into<String>, size: f32) -> El<'a> {
     text(s.into())
-        .size(size)
+        .size(px(size))
         .font(Font {
             weight: font::Weight::Semibold,
             ..Font::default()
@@ -38,7 +42,7 @@ fn title<'a>(s: impl Into<String>, size: f32) -> El<'a> {
 }
 fn sub<'a>(s: impl Into<String>) -> El<'a> {
     text(s.into())
-        .size(12)
+        .size(px(12.))
         .style(|t| text::Style {
             color: Some(palette(t).text_muted),
         })
@@ -231,14 +235,14 @@ fn hero(a: &Clock, wide: bool) -> El<'_> {
     let head = title(cap, 14.);
     let num = digits(
         clock,
-        match (wide, a.twelve, compact) {
+        px(match (wide, a.twelve, compact) {
             (true, true, _) => 44.,
             (true, false, _) => 56.,
             (false, true, true) => 29.,
             (false, true, false) => 39.,
             (false, false, true) => 39.,
             _ => 49.,
-        },
+        }),
     );
     let date = sub(date);
     let row: El<'_> = if wide {
@@ -405,11 +409,11 @@ fn cities(a: &Clock, edit: bool) -> El<'_> {
         } else if let Some(t) = when {
             cells = cells.push(digits(
                 zones::clock(&t, a.twelve),
-                if a.twelve && a.window.width < 390. {
+                px(if a.twelve && a.window.width < 390. {
                     21.
                 } else {
                     26.
-                },
+                }),
             ))
         }
         if n > 0 {
@@ -579,7 +583,9 @@ fn ring<'a>(a: &Clock, size: f32, fraction: f32, value: String, top: &str, foot:
     .width(size)
     .height(size);
     let font = (size * 1.16 / value.len().max(6) as f32).clamp(13., 56.);
-    let labels = column![sub(top), digits(value, font), sub(foot)]
+    // A small dial has no room for both captions in large text.
+    let foot = (size >= px(100.)).then(|| sub(foot));
+    let labels = column![sub(top), digits(value, font), foot]
         .width(Fill)
         .align_x(Alignment::Center)
         .spacing(if size > 186. { 6 } else { 2 });
@@ -695,7 +701,7 @@ fn lap_table(watch: &Watch) -> El<'static> {
             i18n::lap_number(i + 1)
         };
         let time = text(fmt(split, true))
-            .size(15)
+            .size(px(15.))
             .font(Font::default().tabular())
             .style(move |t| text::Style {
                 color: Some(if best {
@@ -705,9 +711,9 @@ fn lap_table(watch: &Watch) -> El<'static> {
                 }),
             });
         let cells = row![
-            container(title(number, 14.)).width(58.),
+            container(title(number, 14.)).width(px(58.)),
             container(time).align_right(Fill),
-            container(digits(fmt(laps[i], true), 15.)).align_right(Fill)
+            container(digits(fmt(laps[i], true), px(15.))).align_right(Fill)
         ]
         .align_y(Alignment::Center);
         list = list
@@ -773,7 +779,7 @@ fn timer(a: &Clock) -> El<'_> {
     let size = if wide {
         (available - 160.).clamp(164., 346.)
     } else if ready {
-        (available - 300. - if a.warn.is_some() { 28. } else { 0. })
+        (available - px(300.) - if a.warn.is_some() { 28. } else { 0. })
             .clamp(108., (width - 42.).clamp(108., 286.))
     } else {
         (a.window.height - 225.).clamp(150., (width - 42.).clamp(150., 340.))
@@ -788,7 +794,7 @@ fn timer(a: &Clock) -> El<'_> {
     let mut controls = column![]
         .spacing(if a.window.height < 470. { 8 } else { 13 })
         .align_x(Alignment::Center)
-        .width(Length::Fill.max(408.));
+        .width(Length::Fill.max(px(408.)));
     if ready {
         let mut parts = row![].spacing(8);
         for (n, label) in [tr("Hours"), tr("Minutes"), tr("Seconds")]
@@ -808,7 +814,12 @@ fn timer(a: &Clock) -> El<'_> {
         }
         controls = controls.push(parts);
         let mut presets = row![].spacing(6);
-        for min in [1, 5, 10, 15, 25] {
+        let choices: &[u64] = if a.window.width < px(340.) {
+            &[5, 10, 15]
+        } else {
+            &[1, 5, 10, 15, 25]
+        };
+        for &min in choices {
             presets = presets.push(
                 enz_button(i18n::minutes(min), Msg::Preset(min * 60000))
                     .size_tokens(enzui_widgets::button::ButtonSizeTokens {
@@ -830,7 +841,7 @@ fn timer(a: &Clock) -> El<'_> {
         }
         controls = controls.push(presets);
         if let Some(s) = &a.warn {
-            controls = controls.push(text(s).size(13).style(|t| text::Style {
+            controls = controls.push(text(s).size(px(13.)).style(|t| text::Style {
                 color: Some(palette(t).tone_error_fg),
             }))
         }
