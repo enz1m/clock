@@ -50,6 +50,7 @@ fn digits<'a>(s: impl Into<String>, size: f32) -> El<'a> {
         .wrapping(text::Wrapping::None)
         .font(Font {
             weight: font::Weight::Medium,
+            numeric: font::Numeric::Tabular,
             ..Font::default()
         })
         .into()
@@ -693,13 +694,16 @@ fn lap_table(watch: &Watch) -> El<'static> {
         } else {
             i18n::lap_number(i + 1)
         };
-        let time = text(fmt(split, true)).size(15).style(move |t| text::Style {
-            color: Some(if best {
-                palette(t).tone_success_fg
-            } else {
-                palette(t).text
-            }),
-        });
+        let time = text(fmt(split, true))
+            .size(15)
+            .font(Font::default().tabular())
+            .style(move |t| text::Style {
+                color: Some(if best {
+                    palette(t).tone_success_fg
+                } else {
+                    palette(t).text
+                }),
+            });
         let cells = row![
             container(title(number, 14.)).width(58.),
             container(time).align_right(Fill),
