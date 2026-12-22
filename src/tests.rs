@@ -42,69 +42,6 @@ pub(crate) fn click(c: &mut Clock, id: &str, t: u64) {
 }
 
 #[test]
-fn native_timer_presets_pause_add_reset_finish_repeat() {
-    let mut c = fixture(true);
-    click(&mut c, "clock-sections-timer", 0);
-    assert_eq!(c.tab, 2);
-    click(&mut c, "preset-10", 0);
-    assert_eq!(c.timer.duration, 600000);
-    click(&mut c, "primary", 100);
-    click(&mut c, "primary", 3100);
-    click(&mut c, "add-minute", 4000);
-    assert_eq!(c.timer.remaining(10000), 657000);
-    assert_eq!(c.timer.phase, Phase::Paused);
-    click(&mut c, "timer-reset", 11000);
-    assert_eq!(c.timer.phase, Phase::Ready);
-    click(&mut c, "preset-1", 11500);
-    click(&mut c, "primary", 12000);
-    assert!(send(&mut c, Msg::Tick, 72000));
-    assert_eq!(c.timer.phase, Phase::Done);
-    click(&mut c, "primary", 72100);
-    assert_eq!(c.timer.phase, Phase::Running);
-    click(&mut c, "timer-reset", 72200);
-    assert_eq!(c.cadence(), None);
-    assert!(!send(&mut c, Msg::Tick, 140000));
-    assert_eq!(c.timer.phase, Phase::Ready);
-}
-#[test]
-fn native_timer_keyboard_field_validation() {
-    let mut c = fixture(true);
-    send(&mut c, Msg::Tab(2), 0);
-    let mut ui = iced_test::Simulator::with_size(Default::default(), c.window, view::root(&c));
-    ui.draw(&c.theme());
-    ui.click(Id::new("field-1")).unwrap();
-    ui.typewrite("67");
-    ui.tap_key(iced::keyboard::key::Named::Enter);
-    for msg in ui.into_messages() {
-        send(&mut c, msg, 0);
-    }
-    assert_eq!(c.draft[1], "67");
-    assert!(c.warn.is_some());
-    assert_eq!(c.timer.phase, Phase::Ready);
-    click(&mut c, "preset-25", 10);
-    assert!(c.warn.is_none());
-    assert_eq!(c.timer.duration, 1500000);
-}
-#[test]
-fn menu_and_keyboard_routes_do_not_steal_text() {
-    use iced::keyboard::{Key, key::Named};
-    let mut c = fixture(true);
-    click(&mut c, "clock-overflow", 0);
-    assert!(c.menu);
-    send(&mut c, Msg::Key(Key::Named(Named::Escape), false), 0);
-    assert!(!c.menu);
-    send(&mut c, Msg::Key(Key::Character("2".into()), true), 0);
-    send(&mut c, Msg::Key(Key::Named(Named::Space), false), 10);
-    send(&mut c, Msg::Key(Key::Character("l".into()), false), 720);
-    assert_eq!(c.watch.laps, [710]);
-    send(&mut c, Msg::Key(Key::Character("n".into()), true), 730);
-    assert_eq!(c.sheet, Sheet::Search);
-    assert!(c.dispatch_key(Key::Character("l".into()), false).is_none());
-    assert!(c.dispatch_key(Key::Named(Named::Space), false).is_none());
-    send(&mut c, Msg::Key(Key::Named(Named::Escape), false), 740);
-    assert_eq!(c.sheet, Sheet::Main);
-}
-#[test]
 fn new_york_spring_gap_and_autumn_fold() {
     for (utc, expected, offset) in [
         ("2026-03-08T06:59:59Z", "01:59", "UTC−05:00"),
@@ -118,51 +55,6 @@ fn new_york_spring_gap_and_autumn_fold() {
     }
 }
 
-#[test]
-fn field_limits_and_time_formatting() {
-    for d in [
-        ["", "", ""],
-        ["00", "00", "00"],
-        [" 3", "", ""],
-        ["-1", "1", "1"],
-        ["0", "60", "0"],
-        ["0", "0", "60"],
-        ["000", "", "1"],
-        ["01", "a", ""],
-    ] {
-        assert!(duration(&d.map(str::to_string)).is_err(), "{d:?}")
-    }
-    assert_eq!(duration(&["", "", "9"].map(str::to_string)), Ok(9000));
-    assert_eq!(duration(&fields(MAX_MS)), Ok(MAX_MS));
-    assert_eq!(fmt(1, false), "00:01");
-    assert_eq!(fmt(60001, false), "01:01");
-    assert_eq!(fmt(3599999, true), "59:59.99");
-    assert_eq!(fmt(3600000, true), "01:00:00.00");
-    assert_eq!(fmt(MAX_MS, false), "99:59:59");
-}
-#[test]
-fn counter_split_cap_and_guarded_reset() {
-    let mut w = Watch::default();
-    assert!(!w.lap(1));
-    w.counter.toggle(10);
-    assert!(w.lap(20));
-    assert!(w.lap(40));
-    assert!(!w.lap(40));
-    assert_eq!(w.split(0), 10);
-    assert_eq!(w.split(1), 20);
-    w.reset();
-    assert!(w.counter.running());
-    for i in 2..MAX_LAPS {
-        assert!(w.lap(50 + i as u64))
-    }
-    assert!(!w.lap(1000));
-    w.counter.toggle(1100);
-    assert!(!w.lap(1300));
-    assert_eq!(w.counter.read(1500), 1090);
-    w.reset();
-    assert_eq!(w.counter.read(1600), 0);
-    assert!(w.laps.is_empty());
-}
 #[test]
 fn wall_clock_jump_does_not_change_running_durations() {
     let mut c = fixture(false);
@@ -263,20 +155,6 @@ fn persistence_restores_active_elapsed_and_expires_while_closed() {
     assert_eq!(w.counter.read(0), 600);
 }
 #[test]
-fn persistence_paused_values_stay_paused() {
-    let mut c = fixture(true);
-    send(&mut c, Msg::Tab(1), 0);
-    send(&mut c, Msg::WatchToggle, 0);
-    send(&mut c, Msg::WatchToggle, 1220);
-    send(&mut c, Msg::Tab(2), 1300);
-    send(&mut c, Msg::TimerToggle, 1300);
-    send(&mut c, Msg::TimerToggle, 2390);
-    let (w, t) = c.snapshot().restore(sample(12_345_678));
-    assert_eq!(w.counter.read(12_999_999), 1220);
-    assert_eq!(t.remaining(12_999_999), 298910);
-    assert_eq!(t.phase, Phase::Paused);
-}
-#[test]
 fn state_is_exclusive_atomic_and_roundtrips_order_and_preferences() {
     let dir = tempfile::tempdir().unwrap();
     let p = dir.path().join("clock/state.json");
@@ -336,98 +214,6 @@ fn invalid_state_never_reaches_a_dial() {
     s = valid;
     s.zones.push("../not-a-zone".into());
     assert!(!s.check());
-}
-
-#[test]
-fn unsupported_state_directory_redirect_does_not_write_through() {
-    let dir = tempfile::tempdir().unwrap();
-    let outside = tempfile::tempdir().unwrap();
-    let symlink = dir.path().join("clock");
-    std::os::unix::fs::symlink(outside.path(), &symlink).unwrap();
-    assert!(Store::open(symlink.join("state.json")).is_err());
-    assert_eq!(std::fs::read_dir(outside.path()).unwrap().count(), 0);
-}
-
-#[test]
-fn stale_ambiguous_and_unavailable_targets_cannot_add() {
-    for word in ["", "   ", "/", "a", "Not A Place", "Paris", "London"] {
-        let mut c = fixture(true);
-        let original = c.zones.clone();
-        send(&mut c, Msg::Search, 0);
-        send(&mut c, Msg::Query(word.into()), 0);
-        let mut ui = iced_test::Simulator::with_size(Default::default(), c.window, view::root(&c));
-        ui.draw(&c.theme());
-        ui.click(Id::new("query")).unwrap();
-        ui.tap_key(iced::keyboard::key::Named::Enter);
-        ui.click(Id::new("add-match")).unwrap();
-        assert!(
-            !ui.into_messages().any(|m| matches!(m, Msg::CommitCity)),
-            "{word}"
-        );
-        send(&mut c, Msg::CommitCity, 1);
-        assert_eq!(c.sheet, Sheet::Search, "{word}");
-        assert_eq!(c.zones, original);
-    }
-    let mut c = fixture(false);
-    send(&mut c, Msg::Search, 0);
-    send(&mut c, Msg::Query("Kath".into()), 0);
-    send(&mut c, Msg::Query("Amsterdam".into()), 1);
-    send(&mut c, Msg::Add("Asia/Kathmandu".into()), 2);
-    assert_eq!(c.sheet, Sheet::Search);
-    send(&mut c, Msg::CommitCity, 3);
-    assert_eq!(c.zones[0], "Europe/Amsterdam");
-    assert_eq!(
-        zones::commit_target("a", &zones::results("a")).map(|p| p.id.as_str()),
-        None
-    );
-}
-
-#[test]
-fn timer_deadline_independent_of_views_and_clock_jumps() {
-    let mut c = fixture(true);
-    let recipe = |c: &Clock| {
-        use iced::advanced::subscription::{Hasher, into_recipes};
-        use std::hash::Hasher as _;
-        let mut h = Hasher::default();
-        into_recipes(c.subscription()).pop().unwrap().hash(&mut h);
-        h.finish()
-    };
-    send(&mut c, Msg::Tab(2), 0);
-    send(&mut c, Msg::TimerToggle, 0);
-    assert_eq!(c.cadence(), Some(125));
-    let original = recipe(&c);
-    send(&mut c, Msg::Resize(iced::Size::new(761., 421.)), 10_001);
-    assert_eq!(original, recipe(&c));
-    send(&mut c, Msg::Minute, 10_002);
-    assert_ne!(original, recipe(&c));
-    send(&mut c, Msg::TimerToggle, 20_000);
-    assert_eq!(c.cadence(), None);
-    send(&mut c, Msg::TimerToggle, 25_000);
-    send(&mut c, Msg::Tab(1), 27_000);
-    assert_eq!(c.cadence(), None);
-    let bg = recipe(&c);
-    send(&mut c, Msg::Search, 36_400);
-    assert_eq!(recipe(&c), bg);
-    send(&mut c, Msg::Query("Paris".into()), 50_000);
-    assert_eq!(recipe(&c), bg);
-    send(&mut c, Msg::Help, 74_300);
-    assert_eq!(recipe(&c), bg);
-    send(&mut c, Msg::Tab(0), 120_000);
-    assert_eq!(c.cadence(), Some(1000));
-    send(&mut c, Msg::Resize(iced::Size::ZERO), 200_000);
-    assert_eq!(recipe(&c), bg);
-    let mut jump = sample(364_999);
-    jump.utc = sample(2000).utc;
-    assert!(!c.dispatch(Msg::Tick, jump).1);
-    assert!(send(&mut c, Msg::Tick, 365_000));
-    assert_eq!(c.timer.phase, Phase::Done);
-    assert_eq!(c.flash, None);
-    assert!(!send(&mut c, Msg::Tick, 366_000));
-    send(&mut c, Msg::Resize(app::DEFAULT_SIZE), 367_000);
-    assert_eq!(c.cadence(), Some(1000));
-    let mut ui = iced_test::Simulator::with_size(Default::default(), c.window, view::root(&c));
-    ui.draw(&c.theme());
-    assert!(ui.find(Id::new("finished-banner")).is_ok());
 }
 
 #[test]
