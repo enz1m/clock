@@ -250,10 +250,9 @@ pub(crate) fn weekday_day(date: jiff::civil::Date) -> String {
             calendar_semantics::CalendarLabels, localization::LocalizedCalendarLabels,
         };
         format!(
-            "{} {} {}",
+            "{} {}",
             LocalizedCalendarLabels.weekday_short(date.weekday()),
-            date.day(),
-            LocalizedCalendarLabels.month_short(date.month())
+            month_day(date)
         )
     })
 }
@@ -267,11 +266,41 @@ pub(crate) fn short_date(date: jiff::civil::Date) -> String {
             calendar_semantics::CalendarLabels, localization::LocalizedCalendarLabels,
         };
         format!(
-            "{}, {} {}",
+            "{}, {}",
             LocalizedCalendarLabels.weekday_short(date.weekday()),
-            date.day(),
-            LocalizedCalendarLabels.month_short(date.month())
+            month_day(date)
         )
+    })
+}
+
+/// The day and month in the order of the user's region.
+fn month_day(date: enzui_core::civil_date::Date) -> String {
+    use enzui_core::{calendar_semantics::CalendarLabels, localization::LocalizedCalendarLabels};
+    localization::current()
+        .locale_for(localization::LocaleCategory::Time)
+        .format_month_day(date)
+        .unwrap_or_else(|_| {
+            format!(
+                "{} {}",
+                date.day(),
+                LocalizedCalendarLabels.month_short(date.month())
+            )
+        })
+}
+
+/// Whether the user's region or desktop shows 12-hour times.
+pub(crate) fn twelve_hours() -> bool {
+    current().scope(|| {
+        localization::current()
+            .locale_for(localization::LocaleCategory::Time)
+            .hour_cycle()
+            .is_ok_and(|cycle| {
+                !matches!(
+                    cycle,
+                    enzui_core::time_of_day::HourCycle::H23
+                        | enzui_core::time_of_day::HourCycle::H24
+                )
+            })
     })
 }
 

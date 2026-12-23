@@ -212,7 +212,9 @@ impl Clock {
                 now,
                 local,
                 zones: defaults,
-                twelve: saved.as_ref().is_some_and(|s| s.twelve),
+                twelve: saved
+                    .as_ref()
+                    .map_or_else(crate::i18n::twelve_hours, |s| s.twelve),
                 reduced: saved.as_ref().is_some_and(|s| s.reduce),
                 forced_reduce: reduced,
                 timer,

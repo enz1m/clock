@@ -23,6 +23,7 @@ pub(crate) fn fixture(dark: bool) -> Clock {
     )
     .0;
     c.store_warning = false;
+    c.twelve = false;
     c.freeze_zone();
     c
 }

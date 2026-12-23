@@ -1,3 +1,7 @@
+## Unreleased
+
+- Clock shows 12-hour or 24-hour time and dates the way your region does until you choose otherwise.
+
 ## 0.5.7 — 2026-12-20
 
 - Add headless Assistant support to list and cancel countdown timers.
