@@ -1,3 +1,13 @@
+## 0.5.9 — 2026-12-23
+
+- Add alarms. They ring even when Clock is closed.
+- A timer changed on the desktop also changes in Clock.
+- Dates and 12-hour time follow your region.
+- Running times no longer jump from side to side.
+- Everything in the app grows with the text size you choose in Settings.
+- Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining.
+- The new texts are available in all supported languages.
+
 ## Unreleased
 
 - Clock shows 12-hour or 24-hour time and dates the way your region does until you choose otherwise.

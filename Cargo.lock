@@ -924,7 +924,7 @@ dependencies = [
 
 [[package]]
 name = "enzim-clock"
-version = "0.5.8"
+version = "0.5.9"
 dependencies = [
  "async-io",
  "dirs",
