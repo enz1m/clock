@@ -129,7 +129,7 @@ fn main() -> iced::Result {
                     .take()
                     .unwrap_or((None, None));
                 if let Some(app) = pres {
-                    return (app, iced::Task::none());
+                    return app.present();
                 }
                 let instance = inst.unwrap_or_else(SingleInstance::standalone);
                 app::Clock::new(instance, dark, reduced, local)

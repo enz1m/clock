@@ -159,6 +159,13 @@ impl Clock {
         let services = app.connect_local(local);
         (app, Task::batch([t, services]))
     }
+    /// Continues in a first window. Only a window can ask for the desktop's
+    /// light or dark mode, so the theme is read again.
+    pub fn present(mut self) -> (Self, Task<Msg>) {
+        let (themes, task) = ThemeIntegration::boot();
+        self.themes = themes;
+        (self, task.map(|e| Msg::Theme(Box::new(e))))
+    }
     pub fn from_path(
         desktop: SingleInstance,
         dark: Option<bool>,
