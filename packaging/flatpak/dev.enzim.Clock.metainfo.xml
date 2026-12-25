@@ -46,15 +46,15 @@
   <screenshots>
     <screenshot type="default">
       <caption>Clock with a timer</caption>
-      <image>https://raw.githubusercontent.com/enz1m/clock/7304632de5ae554e9404b6aea228c91c5cf93795/docs/screenshots/window-light.png</image>
+      <image>https://raw.githubusercontent.com/enz1m/clock/342f791413c35b6840c7f584c0ce522fac23133a/docs/screenshots/window-light.png</image>
     </screenshot>
     <screenshot>
       <caption>Clock in dark mode</caption>
-      <image>https://raw.githubusercontent.com/enz1m/clock/7304632de5ae554e9404b6aea228c91c5cf93795/docs/screenshots/window-dark.png</image>
+      <image>https://raw.githubusercontent.com/enz1m/clock/342f791413c35b6840c7f584c0ce522fac23133a/docs/screenshots/window-dark.png</image>
     </screenshot>
     <screenshot>
       <caption>Stopwatch with lap times</caption>
-      <image>https://raw.githubusercontent.com/enz1m/clock/7304632de5ae554e9404b6aea228c91c5cf93795/docs/screenshots/stopwatch.png</image>
+      <image>https://raw.githubusercontent.com/enz1m/clock/342f791413c35b6840c7f584c0ce522fac23133a/docs/screenshots/stopwatch.png</image>
     </screenshot>
   </screenshots>
   <content_rating type="oars-1.1"/>
