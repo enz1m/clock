@@ -466,6 +466,7 @@ impl Clock {
 #[derive(Clone, Debug)]
 enum BgMsg {
     App(Msg),
+    DesktopSilent,
     TaskRefused,
 }
 
@@ -473,6 +474,26 @@ struct Background {
     app: Clock,
     present: bool,
     tasks: Arc<TaskHost<BgMsg>>,
+    /// Requests that came before the desktop told about its timer.
+    waiting: Vec<Msg>,
+    desktop_silent: bool,
+}
+
+/// How long a request waits for the desktop to tell about its timer.
+const DESKTOP_ANSWER: Duration = Duration::from_secs(3);
+
+impl Background {
+    fn answer_waiting(&mut self) -> Task<BgMsg> {
+        let waiting = std::mem::take(&mut self.waiting);
+        Task::batch(
+            waiting
+                .into_iter()
+                .map(|msg| self.app.update(msg).map(BgMsg::App)),
+        )
+    }
+    fn knows_timer(&self) -> bool {
+        self.desktop_silent || self.app.alarms.answered()
+    }
 }
 
 impl BackgroundApp for Background {
@@ -487,7 +508,20 @@ impl BackgroundApp for Background {
                     }
                     return Task::none();
                 }
-                self.app.update(msg).map(BgMsg::App)
+                if matches!(msg, Msg::Center(..)) && !self.knows_timer() {
+                    self.waiting.push(msg);
+                    return Task::none();
+                }
+                let task = self.app.update(msg).map(BgMsg::App);
+                if self.knows_timer() {
+                    Task::batch([task, self.answer_waiting()])
+                } else {
+                    task
+                }
+            }
+            BgMsg::DesktopSilent => {
+                self.desktop_silent = true;
+                self.answer_waiting()
             }
             BgMsg::TaskRefused => Task::none(),
         }
@@ -504,6 +538,12 @@ impl BackgroundApp for Background {
                 .subscription(|_| Msg::Activate)
                 .map(BgMsg::App),
             crate::wake::ticks(cadence, self.app.deadline()).map(BgMsg::App),
+            crate::alarms::subscription(&self.app).map(BgMsg::App),
+            if self.waiting.is_empty() {
+                Subscription::none()
+            } else {
+                iced::time::every(DESKTOP_ANSWER).map(|_| BgMsg::DesktopSilent)
+            },
             self.tasks
                 .subscription(1, |res| res.unwrap_or(BgMsg::TaskRefused)),
         ])
@@ -519,7 +559,11 @@ impl BackgroundApp for Background {
             .host
             .as_ref()
             .map_or(0, |h| h.live_calls());
-        if live_calls > 0 || self.tasks.has_work() || self.app.timer.phase == Phase::Running {
+        if live_calls > 0
+            || !self.waiting.is_empty()
+            || self.tasks.has_work()
+            || self.app.timer.phase == Phase::Running
+        {
             return Disposition::Working;
         }
         let Some(host) = self.app.local_services.host.as_ref() else {
@@ -560,6 +604,8 @@ pub(crate) fn run_background(
             app,
             present: false,
             tasks: Arc::clone(&tasks),
+            waiting: Vec::new(),
+            desktop_silent: false,
         },
         boot.map(BgMsg::App),
         &tasks,

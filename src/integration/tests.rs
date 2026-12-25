@@ -176,3 +176,48 @@ fn replay_is_idempotent_and_insufficient_budget_never_holds() {
     );
     assert!(c.local_services.waiting.is_none());
 }
+
+#[test]
+fn a_background_cancel_also_stops_the_timer_the_desktop_holds() {
+    use crate::alarms::{AlarmMsg, Command, Event, Held};
+    let mut app = fixture(false);
+    app.timer = Timer::new(600_000);
+    app.timer.toggle(Sample::now().ms);
+    app.draft = fields(app.timer.duration);
+    app.local_services.enabled = true;
+    app.local_services.host = Some(Box::new(CenterHost::offline(registry())));
+    let mut worker = Background {
+        app,
+        present: false,
+        tasks: Arc::new(TaskHost::spawn().unwrap()),
+        waiting: Vec::new(),
+        desktop_silent: false,
+    };
+    let ask = |worker: &mut Background, event| {
+        let msg = Msg::Center(worker.app.local_services.generation, Box::new(event));
+        let _ = worker.update(BgMsg::App(msg));
+    };
+    let desktop = |worker: &mut Background, event| {
+        let _ = worker.update(BgMsg::App(Msg::Alarm(AlarmMsg::Desktop(event))));
+    };
+    let display_name = "Clock".into();
+    ask(&mut worker, ConnectorEvent::Connected { display_name });
+    ask(&mut worker, ConnectorEvent::Registered);
+    let list = test_invocation("list_timers", json!({}));
+    ask(&mut worker, ConnectorEvent::Invoke(Box::new(list)));
+    assert!(take(&mut worker.app).is_empty());
+
+    let (commands, mut sent) = tokio::sync::mpsc::unbounded_channel();
+    desktop(&mut worker, Event::Connected(commands));
+    let left = 500_000;
+    let held = Some(Held { left, after: 0 });
+    desktop(&mut worker, Event::List(Vec::new(), false, held));
+    let listed = success(take(&mut worker.app));
+    let timer = &listed["timers"][0];
+    assert!(timer["remaining_ms"].as_u64().unwrap() <= left);
+
+    let cancel = test_invocation("cancel_timer", json!({"timer_id": timer["timer_id"]}));
+    ask(&mut worker, ConnectorEvent::Invoke(Box::new(cancel)));
+    assert_eq!(success(take(&mut worker.app))["cancelled"], true);
+    assert!(matches!(sent.try_recv(), Ok(Command::Timer(0))));
+}

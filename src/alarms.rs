@@ -124,6 +124,10 @@ impl Alarms {
             .flatten()
             .any(|(alarm, _, _)| alarm.enabled)
     }
+    /// Whether the desktop has said what it holds, or that it holds nothing.
+    pub fn answered(&self) -> bool {
+        self.list.is_some() || self.known
+    }
     pub fn rings_timer(&self) -> bool {
         self.list.is_some() && self.handed.is_some()
     }
@@ -288,7 +292,12 @@ impl Clock {
     pub(crate) fn alarm(&mut self, msg: AlarmMsg) -> Task<Msg> {
         let format = self.time_format();
         match msg {
-            AlarmMsg::Desktop(Event::Connected(commands)) => self.alarms.commands = Some(commands),
+            // The window follows the desktop anew after a start without one.
+            AlarmMsg::Desktop(Event::Connected(commands)) => {
+                self.alarms.commands = Some(commands);
+                self.alarms.sent = 0;
+                self.alarms.known = false;
+            }
             AlarmMsg::Desktop(Event::List(mut list, muted, held)) => {
                 list.sort_by_key(|(alarm, _, _)| (alarm.hour, alarm.minute, alarm.id));
                 self.alarms.list = Some(list);
