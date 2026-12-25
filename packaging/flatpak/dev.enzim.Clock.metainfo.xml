@@ -59,6 +59,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.10" date="2026-12-26">
+      <description><p>The timer on the desktop can be cancelled while Clock is closed. Clock follows light mode when it opens from the background.</p></description>
+    </release>
     <release version="0.5.9" date="2026-12-23">
       <description><p>Add alarms. They ring even when Clock is closed. A timer changed on the desktop also changes in Clock. Dates and 12-hour time follow your region. Running times no longer jump from side to side. Everything in the app grows with the text size you choose in Settings. Menus are calmer and wide enough for their text, and tooltips appear only where an icon needs explaining. The new texts are available in all supported languages.</p></description>
     </release>

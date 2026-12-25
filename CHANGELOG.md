@@ -1,3 +1,8 @@
+## 0.5.10 — 2026-12-26
+
+- The timer on the desktop can be cancelled while Clock is closed.
+- Clock follows light mode when it opens from the background.
+
 ## 0.5.9 — 2026-12-23
 
 - Add alarms. They ring even when Clock is closed.
