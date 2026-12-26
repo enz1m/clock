@@ -13,9 +13,9 @@ resolver = "3"
 
 [dependencies]
 iced = { git = "https://github.com/enz1m/enzim-iced.git", rev = "33228146c7c765be4fe168e30e74e7189adb517c", features = ["canvas", "wgpu", "tiny-skia", "crisp", "web-colors", "thread-pool", "linux-theme-detection", "wayland", "wayland-dlopen", "wayland-decorations", "svg", "a11y", "tokio"], default-features = false }
-enzui-core = { features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
-enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
-enzui-widgets = { features = ["application-dbus", "portal-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-core = { features = ["accesskit"], git = "https://github.com/enz1m/enzui.git", rev = "94cff77cfb0fddbf5733231aa537202a5d723e42" }
+enzui-theme = { git = "https://github.com/enz1m/enzui.git", rev = "94cff77cfb0fddbf5733231aa537202a5d723e42" }
+enzui-widgets = { features = ["application-dbus", "portal-dbus"], git = "https://github.com/enz1m/enzui.git", rev = "94cff77cfb0fddbf5733231aa537202a5d723e42" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"
 dirs = "5"
@@ -25,7 +25,7 @@ rustix = {version = "1", features = ["time", "process"]}
 
 async-io = "2.6"
 
-enzui-agent = { features = ["iced-consumer", "background", "task-host"], git = "https://github.com/enz1m/enzui.git", rev = "6afcaff31c3aafc0efe3250154e45522c61b38f4" }
+enzui-agent = { features = ["iced-consumer", "background", "task-host"], git = "https://github.com/enz1m/enzui.git", rev = "94cff77cfb0fddbf5733231aa537202a5d723e42" }
 tokio = { version = "1", features = ["net", "time", "rt", "io-util", "sync", "macros"] }
 
 [dev-dependencies]
