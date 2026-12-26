@@ -59,6 +59,9 @@
   </screenshots>
   <content_rating type="oars-1.1"/>
   <releases>
+    <release version="0.5.11" date="2026-12-26">
+      <description><p>In full screen, the app reaches every edge of the screen.</p></description>
+    </release>
     <release version="0.5.10" date="2026-12-26">
       <description><p>The timer on the desktop can be cancelled while Clock is closed. Clock follows light mode when it opens from the background.</p></description>
     </release>

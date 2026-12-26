@@ -1,3 +1,7 @@
+## 0.5.11 — 2026-12-26
+
+- In full screen, the app reaches every edge of the screen.
+
 ## 0.5.10 — 2026-12-26
 
 - The timer on the desktop can be cancelled while Clock is closed.

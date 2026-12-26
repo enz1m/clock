@@ -44,8 +44,8 @@
         },
         {
           "type": "archive",
-          "url": "https://github.com/enz1m/clock/releases/download/v0.5.10/clock-cargo-vendor-0.5.10.tar.xz",
-          "sha256": "1d3d386c9f479e66ef2a6afaae883304459710986a417fee2d530e8e7323e111",
+          "url": "https://github.com/enz1m/clock/releases/download/v0.5.11/clock-cargo-vendor-0.5.11.tar.xz",
+          "sha256": "bf22025ff5f26e57676860daa8e1b6ce982191f62b54acfdd9c1fafcd88b00e5",
           "strip-components": 1
         },
         {
