@@ -228,28 +228,32 @@ pub fn editor(a: &Clock) -> El<'_> {
             msg(AlarmMsg::Delete),
         ));
     }
-    actions = actions.push(Space::new().width(Fill)).push(
-        enz_button(tr("Save"), msg(AlarmMsg::Save))
-            .kind(Kind::Accent)
-            .size(ButtonSize::Lg)
-            .id(Id::new("save-alarm"))
-            .into_element(),
-    );
+    actions = actions
+        .push(Space::new().width(Fill))
+        .push(
+            enz_button(tr("Cancel"), Msg::Back)
+                .kind(Kind::Quiet)
+                .size(ButtonSize::Lg)
+                .id(Id::new("done"))
+                .into_element(),
+        )
+        .push(
+            enz_button(tr("Save"), msg(AlarmMsg::Save))
+                .kind(Kind::Accent)
+                .size(ButtonSize::Lg)
+                .id(Id::new("save-alarm"))
+                .into_element(),
+        );
     container(
         column![
-            row![
-                title(
-                    if alarm.id == 0 {
-                        tr("New alarm")
-                    } else {
-                        tr("Edit alarm")
-                    },
-                    17.
-                ),
-                Space::new().width(Fill),
-                link(tr("Cancel"), "done", Msg::Back)
-            ]
-            .align_y(Alignment::Center),
+            title(
+                if alarm.id == 0 {
+                    tr("New alarm")
+                } else {
+                    tr("Edit alarm")
+                },
+                17.
+            ),
             scroll_region("alarm-fields", fields, scrollbar().content_gutter),
             actions
         ]
