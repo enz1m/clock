@@ -1,3 +1,7 @@
+## 0.5.12 — 2026-12-28
+
+- Cancel and Save are together when you edit an alarm.
+
 ## 0.5.11 — 2026-12-26
 
 - In full screen, the app reaches every edge of the screen.
