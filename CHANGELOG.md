@@ -1,3 +1,7 @@
+## 0.5.14 — 2026-12-31
+
+- The Assistant shows which timer it wants to cancel. A new timer takes the place of one that has finished.
+
 ## 0.5.13 — 2026-12-30
 
 - The first window uses your chosen light or dark colors immediately. The app also redraws more reliably with software rendering.
