@@ -1,3 +1,7 @@
+## 0.5.15 — 2026-12-31
+
+- Clock keeps the stopwatch and timer centered in wide and tall windows, and its buttons stay in place when you add laps.
+
 ## 0.5.14 — 2026-12-31
 
 - The Assistant shows which timer it wants to cancel. A new timer takes the place of one that has finished.
