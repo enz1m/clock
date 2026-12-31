@@ -407,9 +407,11 @@ impl Clock {
                         "invalid_arguments",
                         crate::i18n::tr("Expected 1 to 359999 whole seconds."),
                     ))
-                } else if self.timer.phase != Phase::Ready
-                    || self.draft != fields(self.timer.duration)
-                {
+                } else if match self.timer.phase {
+                    Phase::Ready => self.draft != fields(self.timer.duration),
+                    Phase::Done => false,
+                    Phase::Running | Phase::Paused => true,
+                } {
                     Err(CenterFailure::new(
                         "busy",
                         crate::i18n::tr("Finish or reset the current timer in Clock first."),

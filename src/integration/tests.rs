@@ -115,6 +115,21 @@ fn refuses_bad_calls_past_deadlines_and_edited_drafts() {
     assert_eq!(c.draft[0], "10");
 }
 #[test]
+fn a_finished_timer_gives_way_to_a_new_one() {
+    let mut c = fixture(true);
+    attach(&mut c);
+    start(&mut c, 5);
+    let again = || test_invocation("start_timer", json!({"seconds":600}));
+    rejected(invoke(&mut c, again(), 1000));
+    assert!(send(&mut c, Msg::Tick, 5001));
+    let second = success(invoke(&mut c, again(), 6000));
+    assert_eq!(second["remaining_ms"], 600_000);
+    assert_eq!(
+        success(invoke(&mut c, status(&second["timer_id"], false), 7000))["state"],
+        "running"
+    );
+}
+#[test]
 fn revoke_disconnect_restart_and_stale_event() {
     let mut c = fixture(true);
     attach(&mut c);
