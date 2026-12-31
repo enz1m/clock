@@ -11,7 +11,7 @@ use enzui_agent::center::task_host::{TaskHost, TaskHostError};
 use enzui_agent::center::{
     AppFunction, AppFunctionRegistry, AppMetadata, CenterCall, CenterFailure, CenterHost,
     CenterOutcome, CenterProvision, CenterStatus, CenterTurn, ConnectorEvent, ConsentScope,
-    FunctionRisk, FunctionSpec, Uuid, object_schema as object,
+    FunctionRisk, FunctionSpec, Subject, SubjectLabel, Uuid, object_schema as object,
 };
 use iced::{Subscription, Task};
 use serde::Deserialize;
@@ -76,6 +76,7 @@ pub(crate) enum Request {
     Status(Status),
     List,
     Cancel(Cancel),
+    Describe(Box<Request>),
 }
 
 pub(crate) fn metadata() -> AppMetadata {
@@ -137,13 +138,17 @@ pub(crate) fn registry() -> AppFunctionRegistry<Request> {
         vec![ConsentScope::Once],
     )
     .max_result_bytes(512);
-    AppFunctionRegistry::from_functions(vec![
+    let mut registry = AppFunctionRegistry::from_functions(vec![
         AppFunction::typed(start, Request::Start).expect("start_timer schema"),
         AppFunction::typed(status, Request::Status).expect("timer_status schema"),
         AppFunction::new(list, |_| Request::List).expect("list_timers schema"),
         AppFunction::typed(cancel, Request::Cancel).expect("cancel_timer schema"),
     ])
-    .expect("fixed Clock schema")
+    .expect("fixed Clock schema");
+    registry
+        .describe_subjects(&["cancel_timer"], Request::Describe)
+        .expect("approval subjects");
+    registry
 }
 
 // Invocation IDs and timer handles must stay out of persistent state.
@@ -167,6 +172,37 @@ impl Ticket {
         };
         Ok(json!({"timer_id": self.id, "remaining_ms":left, "state":state}))
     }
+}
+
+/// The timer a call would cancel. The time left keeps running, so it is not part of it.
+fn subject(
+    request: &Request,
+    ticket: Option<&Ticket>,
+    timer: &Timer,
+    owner: &str,
+) -> Result<Subject, CenterFailure> {
+    let Request::Cancel(Cancel { timer_id }) = request else {
+        return Err(CenterFailure::new(
+            "not_found",
+            crate::i18n::tr("No matching timer for this caller."),
+        ));
+    };
+    let state = match timer.phase {
+        Phase::Running => "Running",
+        Phase::Paused => "Paused",
+        Phase::Done => "Finished",
+        Phase::Ready => "",
+    };
+    let named = ticket.is_some_and(|t| t.id == *timer_id && t.owner == owner);
+    if state.is_empty() || !named {
+        return Err(CenterFailure::new(
+            "not_found",
+            crate::i18n::tr("No matching timer for this caller."),
+        ));
+    }
+    Ok(Subject::new(timer_id.as_str())
+        .row(SubjectLabel::Timer, fmt(timer.duration, false))
+        .row(SubjectLabel::Now, state))
 }
 
 #[derive(Default)]
@@ -292,6 +328,12 @@ impl Clock {
                 }
             }
         }
+        // A run the person starts is a new timer, which the ticket of an ended one does not name.
+        if self.timer.phase == Phase::Running {
+            self.local_services
+                .ticket
+                .take_if(|ticket| ticket.terminal.is_some());
+        }
         if !reconnect
             && !done
             && before == (self.timer.phase, self.timer.duration)
@@ -317,11 +359,17 @@ impl Clock {
         let Some(host) = local.host.as_mut() else {
             return;
         };
-        if matches!(&event, ConnectorEvent::Invoke(_)) && !host.is_available() {
+        if matches!(
+            &event,
+            ConnectorEvent::Invoke(_) | ConnectorEvent::Describe(_)
+        ) && !host.is_available()
+        {
             return;
         }
         let owner = match &event {
-            ConnectorEvent::Invoke(inv) => Some(inv.caller.credential_id.clone()),
+            ConnectorEvent::Invoke(inv) | ConnectorEvent::Describe(inv) => {
+                Some(inv.caller.credential_id.clone())
+            }
             _ => None,
         };
         let lost = matches!(
@@ -345,7 +393,14 @@ impl Clock {
         }
         let now = self.now.ms;
         let mut save = false;
+        let described =
+            |request: &Request| subject(request, local.ticket.as_ref(), &self.timer, &owner);
+        if let Err(failure) = call.confirm(|| described(&request)) {
+            host.answer(call, Err(failure));
+            return;
+        }
         let outcome = match request {
+            Request::Describe(request) => described(&request).map(|subject| subject.answer()),
             Request::Start(Start { seconds }) => {
                 if !(1..=MAX_MS / 1000).contains(&seconds) {
                     Err(CenterFailure::new(
