@@ -178,6 +178,11 @@ fn main_view(a: &Clock) -> El<'_> {
         .on_window_gesture(Msg::Window)
         .into_element()
 }
+const PAGE_WIDTH: f32 = 1050.;
+// Past the maximum page width, columns take a fixed width so the group stays centered.
+fn roomy(a: &Clock) -> bool {
+    a.window.width >= PAGE_WIDTH + 30.
+}
 fn body(a: &Clock) -> El<'_> {
     let mut rows = column![].spacing(8).width(Fill).height(Fill);
     if a.store_warning {
@@ -207,11 +212,15 @@ fn body(a: &Clock) -> El<'_> {
         },
     };
     rows = rows.push(main);
-    container(container(rows).width(Length::Fill.max(1050.)).height(Fill))
-        .padding([10., if a.window.width < 360. { 10. } else { 15. }])
-        .center_x(Fill)
-        .height(Fill)
-        .into()
+    container(
+        container(rows)
+            .width(Length::Fill.max(PAGE_WIDTH))
+            .height(Fill),
+    )
+    .padding([10., if a.window.width < 360. { 10. } else { 15. }])
+    .center_x(Fill)
+    .height(Fill)
+    .into()
 }
 fn hero(a: &Clock, wide: bool) -> El<'_> {
     let t = a.now.utc.to_zoned(a.local.clone());
@@ -606,7 +615,8 @@ fn ring<'a>(a: &Clock, size: f32, fraction: f32, value: String, top: &str, foot:
     .into()
 }
 fn watch(a: &Clock) -> El<'_> {
-    let wide = a.window.width >= 710.;
+    // The buttons are pressed in quick succession, so only the window size places them.
+    let beside = roomy(a);
     let small = a.window.height < 490.;
     let elapsed = a.watch.counter.read(a.now.ms);
     let flow = a.watch.counter.running();
@@ -622,8 +632,8 @@ fn watch(a: &Clock) -> El<'_> {
         elapsed
     };
     let fraction = (read % 60000) as f32 / 60000.;
-    let size = if wide {
-        (a.window.height - 210.).clamp(145., 315.)
+    let size = if beside {
+        (a.window.height - 240.).clamp(145., 315.)
     } else {
         ((a.window.height - 115.) * 0.50).clamp(132., (a.window.width.min(300.) - 20.).max(132.))
     };
@@ -665,33 +675,55 @@ fn watch(a: &Clock) -> El<'_> {
         .spacing(if small { 8 } else { 15 })
         .align_x(Alignment::Center)
         .width(Fill);
-    let lap_area: El<'_> = if laps.is_empty() {
-        container(sub(if flow {
+    let hint = |show: bool| {
+        container(sub(if !show {
+            " ".into()
+        } else if flow {
             tr("Press Lap to mark a split.")
         } else {
             tr("Lap times appear here.")
         }))
-        .center(Fill)
-        .into()
-    } else {
-        // Rebuild the table on splits and resets, not on dial frames.
-        iced::widget::lazy(laps, |_| lap_table(&a.watch)).into()
+        .center_x(Fill)
     };
-    if wide {
-        row![
-            container(face).center(Fill),
-            container(lap_area).height(Fill).width(Fill)
+    // Rebuild the table on splits and resets, not on dial frames.
+    let table = || iced::widget::lazy(laps, |_| lap_table(&a.watch));
+    if beside {
+        let side: El<'_> = if laps.is_empty() {
+            Space::new().into()
+        } else {
+            table().into()
+        };
+        column![
+            Space::new().height(((a.window.height - size - 195.) * 0.5).max(0.)),
+            row![
+                Space::new().width(Fill),
+                container(column![face, hint(laps.is_empty())].spacing(20)).width(400.),
+                container(side).width(Fill).height(Fill)
+            ]
+            .spacing(32)
+            .height(Fill)
         ]
-        .spacing(28)
         .height(Fill)
         .into()
     } else {
+        let below: El<'_> = if laps.is_empty() {
+            hint(true).height(Fill).into()
+        } else {
+            table().into()
+        };
         container(
-            column![face, lap_area]
-                .height(Fill)
-                .spacing(if small { 8 } else { 15 }),
+            container(
+                column![
+                    Space::new().height(((a.window.height - 600.) * 0.35).max(0.)),
+                    column![face, below]
+                        .height(Fill)
+                        .spacing(if small { 8 } else { 15 })
+                ]
+                .height(Fill),
+            )
+            .width(Length::Fill.max(530.)),
         )
-        .width(Length::Fill.max(530.))
+        .center_x(Fill)
         .height(Fill)
         .into()
     }
@@ -883,7 +915,15 @@ fn timer(a: &Clock) -> El<'_> {
             .spacing(9),
         );
     }
-    let content: El<'_> = if wide {
+    let content: El<'_> = if roomy(a) {
+        row![
+            container(dial).width(size),
+            container(controls).width(px(408.))
+        ]
+        .align_y(Alignment::Center)
+        .spacing(72)
+        .into()
+    } else if wide {
         row![
             container(dial).width(Fill),
             container(controls).center_x(Fill)
