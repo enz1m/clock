@@ -1,3 +1,7 @@
+## 0.5.16 — 2027-01-01
+
+- Menus and controls follow your desktop appearance more closely.
+
 ## 0.5.15 — 2026-12-31
 
 - Clock keeps the stopwatch and timer centered in wide and tall windows, and its buttons stay in place when you add laps.
